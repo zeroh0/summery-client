@@ -37,16 +37,17 @@ export interface SaveMarkdownResult {
 
 export interface NotionSettings {
   token: string
-  parentPageId: string
+  databaseId: string
 }
 
 export interface NotionSettingsStatus {
   configured: boolean
-  parentPageId: string
+  databaseId: string
 }
 
 export interface UploadToNotionPayload {
   title: string
+  date: string
   markdown: string
 }
 

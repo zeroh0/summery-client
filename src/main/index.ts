@@ -65,7 +65,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle(IPC.notionGetSettings, async (): Promise<NotionSettingsStatus> => {
     const settings = await loadNotionSettings()
-    return { configured: Boolean(settings?.token), parentPageId: settings?.parentPageId ?? '' }
+    return { configured: Boolean(settings?.token), databaseId: settings?.databaseId ?? '' }
   })
 
   ipcMain.handle(IPC.notionSaveSettings, async (_event, payload: NotionSettings) => {
@@ -75,21 +75,21 @@ function registerIpcHandlers(): void {
     if (!token) {
       throw new Error('Integration Token을 입력해주세요.')
     }
-    await saveNotionSettings({ token, parentPageId: payload.parentPageId })
+    await saveNotionSettings({ token, databaseId: payload.databaseId })
   })
 
   ipcMain.handle(
     IPC.notionUpload,
     async (_event, payload: UploadToNotionPayload): Promise<UploadToNotionResult> => {
       const settings = await loadNotionSettings()
-      if (!settings?.token || !settings.parentPageId) {
+      if (!settings?.token || !settings.databaseId) {
         throw new Error(
-          'Notion 설정이 필요합니다. Integration Token과 부모 페이지를 먼저 입력해주세요.'
+          'Notion 설정이 필요합니다. Integration Token과 데이터베이스를 먼저 입력해주세요.'
         )
       }
       return uploadSummaryToNotion({
         token: settings.token,
-        parentPageId: settings.parentPageId,
+        databaseId: settings.databaseId,
         ...payload
       })
     }

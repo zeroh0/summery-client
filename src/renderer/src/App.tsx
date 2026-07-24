@@ -29,7 +29,7 @@ function App(): React.JSX.Element {
 
   const [notionConfigured, setNotionConfigured] = useState(false)
   const [notionToken, setNotionToken] = useState('')
-  const [notionParentPageId, setNotionParentPageId] = useState('')
+  const [notionDatabaseId, setNotionDatabaseId] = useState('')
   const [notionSavingSettings, setNotionSavingSettings] = useState(false)
   const [notionUploading, setNotionUploading] = useState(false)
   const [notionUrl, setNotionUrl] = useState<string | null>(null)
@@ -38,7 +38,7 @@ function App(): React.JSX.Element {
   useEffect(() => {
     window.api.notionGetSettings().then((status) => {
       setNotionConfigured(status.configured)
-      setNotionParentPageId(status.parentPageId)
+      setNotionDatabaseId(status.databaseId)
     })
   }, [])
 
@@ -139,7 +139,7 @@ function App(): React.JSX.Element {
     setNotionError(null)
     setNotionSavingSettings(true)
     try {
-      await window.api.notionSaveSettings({ token: notionToken, parentPageId: notionParentPageId })
+      await window.api.notionSaveSettings({ token: notionToken, databaseId: notionDatabaseId })
       setNotionConfigured(true)
       setNotionToken('')
     } catch (err) {
@@ -157,6 +157,7 @@ function App(): React.JSX.Element {
     try {
       const result = await window.api.notionUpload({
         title: `${date} 커밋 요약`,
+        date,
         markdown: summary
       })
       setNotionUrl(result.url)
@@ -301,17 +302,17 @@ function App(): React.JSX.Element {
             />
           </div>
           <div className="row">
-            <label>부모 페이지</label>
+            <label>데이터베이스</label>
             <input
               type="text"
               className="filename-input"
-              placeholder="페이지 ID 또는 URL"
-              value={notionParentPageId}
-              onChange={(e) => setNotionParentPageId(e.target.value)}
+              placeholder="데이터베이스 ID 또는 URL"
+              value={notionDatabaseId}
+              onChange={(e) => setNotionDatabaseId(e.target.value)}
             />
             <button
               onClick={handleSaveNotionSettings}
-              disabled={notionSavingSettings || !notionParentPageId}
+              disabled={notionSavingSettings || !notionDatabaseId}
             >
               {notionSavingSettings ? '저장 중...' : '설정 저장'}
             </button>

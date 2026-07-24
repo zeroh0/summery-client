@@ -2,16 +2,16 @@ import { app, safeStorage } from 'electron'
 import { readFile, writeFile } from 'fs/promises'
 import { join } from 'path'
 import { Client } from '@notionhq/client'
-import type { BlockObjectRequest } from '@notionhq/client'
+import type { BlockObjectRequest, CreatePageParameters } from '@notionhq/client'
 import { markdownToBlocks } from '@tryfabric/martian'
 
 export interface NotionSettings {
   token: string
-  parentPageId: string
+  databaseId: string
 }
 
 interface StoredSettings {
-  parentPageId: string
+  databaseId: string
   encrypted: boolean
   token: string
 }
@@ -27,25 +27,25 @@ export async function loadNotionSettings(): Promise<NotionSettings | null> {
     const token = stored.encrypted
       ? safeStorage.decryptString(Buffer.from(stored.token, 'base64'))
       : stored.token
-    return { token, parentPageId: stored.parentPageId }
+    return { token, databaseId: stored.databaseId }
   } catch {
     return null
   }
 }
 
-export async function saveNotionSettings({ token, parentPageId }: NotionSettings): Promise<void> {
+export async function saveNotionSettings({ token, databaseId }: NotionSettings): Promise<void> {
   const canEncrypt = safeStorage.isEncryptionAvailable()
   const stored: StoredSettings = {
-    parentPageId,
+    databaseId,
     encrypted: canEncrypt,
     token: canEncrypt ? safeStorage.encryptString(token).toString('base64') : token
   }
   await writeFile(settingsPath(), JSON.stringify(stored), 'utf-8')
 }
 
-// 부모 페이지 ID는 32자리 하이픈 없는 ID든, Notion 페이지 URL이든 그대로 붙여넣을 수 있게
+// 데이터베이스 ID는 32자리 하이픈 없는 ID든, Notion URL이든 그대로 붙여넣을 수 있게
 // 문자열에서 32자리 hex를 찾아 표준 UUID 형식(8-4-4-4-12)으로 정규화한다.
-function normalizePageId(input: string): string {
+function normalizeId(input: string): string {
   const compact = input.replace(/[^0-9a-fA-F]/g, '')
   const match = compact.match(/[0-9a-f]{32}$/i)
   if (!match) return input.trim()
@@ -55,25 +55,50 @@ function normalizePageId(input: string): string {
 
 export async function uploadSummaryToNotion(params: {
   token: string
-  parentPageId: string
+  databaseId: string
   title: string
+  date: string
   markdown: string
 }): Promise<{ url: string }> {
-  const { token, title, markdown } = params
-  const parentPageId = normalizePageId(params.parentPageId)
+  const { token, title, date, markdown } = params
+  const databaseId = normalizeId(params.databaseId)
   const client = new Client({ auth: token })
+
+  // Notion API는 데이터베이스의 실제 속성 스키마를 "데이터 소스"에 두고 있어서,
+  // 제목/날짜 속성의 실제 이름(예: "이름", "Name", "날짜"...)을 알아내려면
+  // 데이터베이스 → 데이터 소스 순으로 조회해야 한다.
+  const database = await client.databases.retrieve({ database_id: databaseId })
+  if (!('data_sources' in database) || database.data_sources.length === 0) {
+    throw new Error('데이터베이스 속성 정보를 가져올 수 없습니다. 접근 권한을 확인해주세요.')
+  }
+  const dataSource = await client.dataSources.retrieve({
+    data_source_id: database.data_sources[0].id
+  })
+  if (!('properties' in dataSource)) {
+    throw new Error('데이터베이스 속성 정보를 가져올 수 없습니다. 접근 권한을 확인해주세요.')
+  }
+  const propertyEntries = Object.entries(dataSource.properties)
+  const titleProperty = propertyEntries.find(([, config]) => config.type === 'title')?.[0]
+  const dateProperty = propertyEntries.find(([, config]) => config.type === 'date')?.[0]
+  if (!titleProperty) {
+    throw new Error('데이터베이스에 제목(title) 속성이 없습니다.')
+  }
+
+  const properties: Record<string, unknown> = {
+    [titleProperty]: { title: [{ text: { content: title } }] }
+  }
+  if (dateProperty) {
+    properties[dateProperty] = { date: { start: date } }
+  }
+
   // martian은 자체 번들된 구버전 @notionhq/client 타입을 기준으로 Block을 정의해서
   // table 블록 등 일부 변형에서 우리가 쓰는 최신 SDK 타입과 구조적으로 어긋난다.
   // 우리가 생성하는 마크다운은 제목/문단/목록만 쓰므로 여기서만 안전하게 캐스팅한다.
   const blocks = markdownToBlocks(markdown) as unknown as BlockObjectRequest[]
 
   const page = await client.pages.create({
-    parent: { page_id: parentPageId },
-    properties: {
-      title: {
-        title: [{ text: { content: title } }]
-      }
-    },
+    parent: { database_id: databaseId },
+    properties: properties as CreatePageParameters['properties'],
     children: blocks.slice(0, 100)
   })
 
