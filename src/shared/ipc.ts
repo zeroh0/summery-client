@@ -3,5 +3,8 @@ export const IPC = {
   selectOutputDir: 'dialog:selectOutputDir',
   getCommits: 'git:getCommits',
   generateSummary: 'claude:generateSummary',
-  saveMarkdown: 'fs:saveMarkdown'
+  saveMarkdown: 'fs:saveMarkdown',
+  notionGetSettings: 'notion:getSettings',
+  notionSaveSettings: 'notion:saveSettings',
+  notionUpload: 'notion:upload'
 } as const

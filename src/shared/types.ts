@@ -34,3 +34,22 @@ export interface SaveMarkdownPayload {
 export interface SaveMarkdownResult {
   filePath: string
 }
+
+export interface NotionSettings {
+  token: string
+  parentPageId: string
+}
+
+export interface NotionSettingsStatus {
+  configured: boolean
+  parentPageId: string
+}
+
+export interface UploadToNotionPayload {
+  title: string
+  markdown: string
+}
+
+export interface UploadToNotionResult {
+  url: string
+}

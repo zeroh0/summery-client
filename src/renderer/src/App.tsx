@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { CommitInfo, CommitRange, RepoCommits, RepoSelection } from '../../shared/types'
 
 function today(): string {
@@ -26,6 +26,21 @@ function App(): React.JSX.Element {
   const [loadingSummary, setLoadingSummary] = useState(false)
   const [savedPath, setSavedPath] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  const [notionConfigured, setNotionConfigured] = useState(false)
+  const [notionToken, setNotionToken] = useState('')
+  const [notionParentPageId, setNotionParentPageId] = useState('')
+  const [notionSavingSettings, setNotionSavingSettings] = useState(false)
+  const [notionUploading, setNotionUploading] = useState(false)
+  const [notionUrl, setNotionUrl] = useState<string | null>(null)
+  const [notionError, setNotionError] = useState<string | null>(null)
+
+  useEffect(() => {
+    window.api.notionGetSettings().then((status) => {
+      setNotionConfigured(status.configured)
+      setNotionParentPageId(status.parentPageId)
+    })
+  }, [])
 
   const range: CommitRange = { date }
   const totalCommits = commitsByRepo
@@ -117,6 +132,38 @@ function App(): React.JSX.Element {
       setSavedPath(result.filePath)
     } catch (err) {
       setError((err as Error).message)
+    }
+  }
+
+  async function handleSaveNotionSettings(): Promise<void> {
+    setNotionError(null)
+    setNotionSavingSettings(true)
+    try {
+      await window.api.notionSaveSettings({ token: notionToken, parentPageId: notionParentPageId })
+      setNotionConfigured(true)
+      setNotionToken('')
+    } catch (err) {
+      setNotionError((err as Error).message)
+    } finally {
+      setNotionSavingSettings(false)
+    }
+  }
+
+  async function handleUploadToNotion(): Promise<void> {
+    if (!summary) return
+    setNotionError(null)
+    setNotionUrl(null)
+    setNotionUploading(true)
+    try {
+      const result = await window.api.notionUpload({
+        title: `${date} 커밋 요약`,
+        markdown: summary
+      })
+      setNotionUrl(result.url)
+    } catch (err) {
+      setNotionError((err as Error).message)
+    } finally {
+      setNotionUploading(false)
     }
   }
 
@@ -237,6 +284,52 @@ function App(): React.JSX.Element {
             </button>
           </div>
           {savedPath && <div className="success-banner">저장 완료: {savedPath}</div>}
+        </section>
+      )}
+
+      {summary && (
+        <section className="card">
+          <h2>5. Notion 업로드</h2>
+          <div className="row">
+            <label>Integration Token</label>
+            <input
+              type="password"
+              className="filename-input"
+              placeholder={notionConfigured ? '저장됨 (변경할 때만 입력)' : 'ntn_...'}
+              value={notionToken}
+              onChange={(e) => setNotionToken(e.target.value)}
+            />
+          </div>
+          <div className="row">
+            <label>부모 페이지</label>
+            <input
+              type="text"
+              className="filename-input"
+              placeholder="페이지 ID 또는 URL"
+              value={notionParentPageId}
+              onChange={(e) => setNotionParentPageId(e.target.value)}
+            />
+            <button
+              onClick={handleSaveNotionSettings}
+              disabled={notionSavingSettings || !notionParentPageId}
+            >
+              {notionSavingSettings ? '저장 중...' : '설정 저장'}
+            </button>
+          </div>
+          <div className="row">
+            <button onClick={handleUploadToNotion} disabled={!notionConfigured || notionUploading}>
+              {notionUploading ? '업로드 중...' : 'Notion에 업로드'}
+            </button>
+          </div>
+          {notionError && <div className="error-banner">{notionError}</div>}
+          {notionUrl && (
+            <div className="success-banner">
+              업로드 완료:{' '}
+              <a href={notionUrl} target="_blank" rel="noreferrer">
+                {notionUrl}
+              </a>
+            </div>
+          )}
         </section>
       )}
     </div>

@@ -5,9 +5,13 @@ import type {
   CommitInfo,
   CommitRange,
   GenerateSummaryPayload,
+  NotionSettings,
+  NotionSettingsStatus,
   RepoSelection,
   SaveMarkdownPayload,
-  SaveMarkdownResult
+  SaveMarkdownResult,
+  UploadToNotionPayload,
+  UploadToNotionResult
 } from '../shared/types'
 
 // Custom APIs for renderer
@@ -19,7 +23,12 @@ const api = {
   generateSummary: (payload: GenerateSummaryPayload): Promise<string> =>
     ipcRenderer.invoke(IPC.generateSummary, payload),
   saveMarkdown: (payload: SaveMarkdownPayload): Promise<SaveMarkdownResult> =>
-    ipcRenderer.invoke(IPC.saveMarkdown, payload)
+    ipcRenderer.invoke(IPC.saveMarkdown, payload),
+  notionGetSettings: (): Promise<NotionSettingsStatus> => ipcRenderer.invoke(IPC.notionGetSettings),
+  notionSaveSettings: (payload: NotionSettings): Promise<void> =>
+    ipcRenderer.invoke(IPC.notionSaveSettings, payload),
+  notionUpload: (payload: UploadToNotionPayload): Promise<UploadToNotionResult> =>
+    ipcRenderer.invoke(IPC.notionUpload, payload)
 }
 
 export type Api = typeof api

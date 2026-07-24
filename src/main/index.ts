@@ -6,13 +6,18 @@ import icon from '../../resources/icon.png?asset'
 import { getCommits, getRepoName, isGitRepo } from './git'
 import { generateSummary } from './claude'
 import { buildSummaryPrompt } from './prompt'
+import { loadNotionSettings, saveNotionSettings, uploadSummaryToNotion } from './notion'
 import { IPC } from '../shared/ipc'
 import type {
   CommitRange,
   GenerateSummaryPayload,
+  NotionSettings,
+  NotionSettingsStatus,
   RepoSelection,
   SaveMarkdownPayload,
-  SaveMarkdownResult
+  SaveMarkdownResult,
+  UploadToNotionPayload,
+  UploadToNotionResult
 } from '../shared/types'
 
 function registerIpcHandlers(): void {
@@ -55,6 +60,38 @@ function registerIpcHandlers(): void {
       const filePath = join(outputDir, fileName)
       await writeFile(filePath, content, 'utf-8')
       return { filePath }
+    }
+  )
+
+  ipcMain.handle(IPC.notionGetSettings, async (): Promise<NotionSettingsStatus> => {
+    const settings = await loadNotionSettings()
+    return { configured: Boolean(settings?.token), parentPageId: settings?.parentPageId ?? '' }
+  })
+
+  ipcMain.handle(IPC.notionSaveSettings, async (_event, payload: NotionSettings) => {
+    // 토큰은 보안상 렌더러로 다시 내려주지 않으므로, 빈 값으로 오면 기존 토큰을 유지한다.
+    const existing = await loadNotionSettings()
+    const token = payload.token || existing?.token
+    if (!token) {
+      throw new Error('Integration Token을 입력해주세요.')
+    }
+    await saveNotionSettings({ token, parentPageId: payload.parentPageId })
+  })
+
+  ipcMain.handle(
+    IPC.notionUpload,
+    async (_event, payload: UploadToNotionPayload): Promise<UploadToNotionResult> => {
+      const settings = await loadNotionSettings()
+      if (!settings?.token || !settings.parentPageId) {
+        throw new Error(
+          'Notion 설정이 필요합니다. Integration Token과 부모 페이지를 먼저 입력해주세요.'
+        )
+      }
+      return uploadSummaryToNotion({
+        token: settings.token,
+        parentPageId: settings.parentPageId,
+        ...payload
+      })
     }
   )
 }
