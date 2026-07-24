@@ -38,10 +38,20 @@ function runClaude(bin: string, prompt: string): Promise<string> {
 }
 
 // 마크다운 본문만 요청해도 Claude가 응답 전체를 ```markdown 코드펜스로 감싸는 경우가 있어,
-// 파일로 그대로 저장했을 때 펜스 문자가 남지 않도록 감싸진 경우에만 벗겨낸다.
+// 파일로 그대로 저장했을 때 펜스 문자가 남지 않도록 벗겨낸다.
+// 문서 안에 diff 스니펫용 코드 블록이 섞여 있으면 outer fence를 제대로 못 닫고 끝내는
+// 경우도 있어서, 시작/끝이 정확히 대칭인 경우뿐 아니라 "```markdown"으로 시작하기만 해도
+// 첫 줄을 벗겨내고, 마지막 줄이 짝을 맞추는 "```"일 때만 추가로 벗겨낸다.
 function stripOuterCodeFence(text: string): string {
-  const match = text.match(/^```(?:markdown|md)?\n([\s\S]*?)\n```$/)
-  return match ? match[1].trim() : text
+  const lines = text.split('\n')
+  const firstLine = lines[0]?.trim() ?? ''
+  if (!/^```(markdown|md)?$/i.test(firstLine)) return text
+
+  let end = lines.length
+  const lastLine = lines[lines.length - 1]?.trim() ?? ''
+  if (lastLine === '```') end -= 1
+
+  return lines.slice(1, end).join('\n').trim()
 }
 
 export async function generateSummary(prompt: string): Promise<string> {

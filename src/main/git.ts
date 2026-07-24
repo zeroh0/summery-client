@@ -33,6 +33,32 @@ export async function getRepoName(repoPath: string): Promise<string> {
   }
 }
 
+const MAX_DIFF_LINES = 150
+
+// 락파일처럼 노이즈만 크고 요약에 의미 없는 변경은 diff에서 제외한다.
+const DIFF_EXCLUDE_PATHSPECS = [
+  ':!package-lock.json',
+  ':!yarn.lock',
+  ':!pnpm-lock.yaml',
+  ':!Cargo.lock',
+  ':!*.lock'
+]
+
+async function getCommitDiff(repoPath: string, hash: string): Promise<string> {
+  try {
+    const { stdout } = await execFileAsync(
+      'git',
+      ['show', '--format=', '--no-color', '-p', hash, '--', '.', ...DIFF_EXCLUDE_PATHSPECS],
+      { cwd: repoPath, maxBuffer: 1024 * 1024 * 20 }
+    )
+    const lines = stdout.trimEnd().split('\n')
+    if (lines.length <= MAX_DIFF_LINES) return lines.join('\n').trim()
+    return `${lines.slice(0, MAX_DIFF_LINES).join('\n')}\n... (diff ${lines.length - MAX_DIFF_LINES}줄 생략)`
+  } catch {
+    return ''
+  }
+}
+
 export async function getCommits({ repoPath, range }: GetCommitsOptions): Promise<CommitInfo[]> {
   // git log의 --since/--until은 커미터 날짜 기준으로 필터링되어 rebase/amend로
   // 커미터 날짜만 갱신된 과거 커밋까지 통과시킬 수 있다. 우리가 쓰는 건 작성자 날짜(%ad)이므로
@@ -48,7 +74,7 @@ export async function getCommits({ repoPath, range }: GetCommitsOptions): Promis
     maxBuffer: 1024 * 1024 * 20
   })
 
-  return stdout
+  const commits = stdout
     .split(RECORD_SEP)
     .map((record) => record.trim())
     .filter(Boolean)
@@ -62,4 +88,11 @@ export async function getCommits({ repoPath, range }: GetCommitsOptions): Promis
       }
     })
     .filter((commit) => commit.date.startsWith(range.date))
+
+  return Promise.all(
+    commits.map(async (commit) => ({
+      ...commit,
+      diff: await getCommitDiff(repoPath, commit.hash)
+    }))
+  )
 }

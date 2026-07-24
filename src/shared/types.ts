@@ -3,6 +3,7 @@ export interface CommitInfo {
   author: string
   date: string
   message: string
+  diff: string
 }
 
 export interface CommitRange {
