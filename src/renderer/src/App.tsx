@@ -44,7 +44,6 @@ function App(): React.JSX.Element {
       const selection = await window.api.selectRepo()
       if (!selection) return
       if (repos.some((r) => r.path === selection.path)) return
-      if (repos.length === 0) setFileName(defaultFileName(date))
       setRepos((prev) => [...prev, selection])
       resetResults()
     } catch (err) {
@@ -92,6 +91,7 @@ function App(): React.JSX.Element {
         .filter((r) => r.commits.length > 0)
       const result = await window.api.generateSummary({ date, repos: repoPayload, language })
       setSummary(result)
+      setFileName(defaultFileName(date))
     } catch (err) {
       setError((err as Error).message)
     } finally {
