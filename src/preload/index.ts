@@ -1,0 +1,42 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import { electronAPI } from '@electron-toolkit/preload'
+import { IPC } from '../shared/ipc'
+import type {
+  CommitInfo,
+  CommitRange,
+  GenerateSummaryPayload,
+  RepoSelection,
+  SaveMarkdownPayload,
+  SaveMarkdownResult
+} from '../shared/types'
+
+// Custom APIs for renderer
+const api = {
+  selectRepo: (): Promise<RepoSelection | null> => ipcRenderer.invoke(IPC.selectRepo),
+  selectOutputDir: (): Promise<string | null> => ipcRenderer.invoke(IPC.selectOutputDir),
+  getCommits: (repoPath: string, range: CommitRange): Promise<CommitInfo[]> =>
+    ipcRenderer.invoke(IPC.getCommits, repoPath, range),
+  generateSummary: (payload: GenerateSummaryPayload): Promise<string> =>
+    ipcRenderer.invoke(IPC.generateSummary, payload),
+  saveMarkdown: (payload: SaveMarkdownPayload): Promise<SaveMarkdownResult> =>
+    ipcRenderer.invoke(IPC.saveMarkdown, payload)
+}
+
+export type Api = typeof api
+
+// Use `contextBridge` APIs to expose Electron APIs to
+// renderer only if context isolation is enabled, otherwise
+// just add to the DOM global.
+if (process.contextIsolated) {
+  try {
+    contextBridge.exposeInMainWorld('electron', electronAPI)
+    contextBridge.exposeInMainWorld('api', api)
+  } catch (error) {
+    console.error(error)
+  }
+} else {
+  // @ts-ignore (define in dts)
+  window.electron = electronAPI
+  // @ts-ignore (define in dts)
+  window.api = api
+}

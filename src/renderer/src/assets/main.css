@@ -1,0 +1,152 @@
+@import './base.css';
+
+body {
+  overflow-y: auto;
+}
+
+#root {
+  display: block;
+  width: 100%;
+}
+
+.app {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+
+.app-header {
+  margin-bottom: 24px;
+}
+
+.app-header h1 {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ev-c-text-1);
+}
+
+.subtitle {
+  color: var(--ev-c-text-2);
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.card {
+  background-color: var(--ev-c-black-soft);
+  border: 1px solid var(--ev-c-gray-3);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.card h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ev-c-text-1);
+  margin-bottom: 12px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.row:last-child {
+  margin-bottom: 0;
+}
+
+.row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ev-c-text-1);
+  font-size: 14px;
+}
+
+.path-display {
+  color: var(--ev-c-text-2);
+  font-size: 13px;
+  word-break: break-all;
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ev-button-alt-text);
+  background-color: var(--ev-button-alt-bg);
+}
+
+button:hover:not(:disabled) {
+  background-color: var(--ev-button-alt-hover-bg);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+input[type='number'],
+input[type='date'],
+input[type='text'],
+select {
+  background-color: var(--ev-c-black-mute);
+  border: 1px solid var(--ev-c-gray-3);
+  border-radius: 6px;
+  color: var(--ev-c-text-1);
+  padding: 6px 10px;
+  font-size: 14px;
+}
+
+.number-input {
+  width: 64px;
+  margin: 0 4px;
+}
+
+.filename-input {
+  flex: 1;
+  min-width: 200px;
+}
+
+.summary-textarea {
+  width: 100%;
+  min-height: 320px;
+  background-color: var(--ev-c-black-mute);
+  border: 1px solid var(--ev-c-gray-3);
+  border-radius: 8px;
+  color: var(--ev-c-text-1);
+  padding: 12px;
+  font-family:
+    ui-monospace,
+    SFMono-Regular,
+    SF Mono,
+    Menlo,
+    Consolas,
+    monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.error-banner {
+  background-color: #4a1f24;
+  border: 1px solid #7a2e37;
+  color: #ffb4bb;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+
+.success-banner {
+  margin-top: 10px;
+  color: #8fd19e;
+  font-size: 13px;
+  word-break: break-all;
+}
