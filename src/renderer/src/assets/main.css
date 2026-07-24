@@ -104,11 +104,6 @@ select {
   font-size: 14px;
 }
 
-.number-input {
-  width: 64px;
-  margin: 0 4px;
-}
-
 .filename-input {
   flex: 1;
   min-width: 200px;

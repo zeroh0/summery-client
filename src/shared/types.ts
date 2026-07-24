@@ -5,10 +5,9 @@ export interface CommitInfo {
   message: string
 }
 
-export type CommitRange =
-  | { type: 'all' }
-  | { type: 'recent'; count: number }
-  | { type: 'dateRange'; since?: string; until?: string }
+export interface CommitRange {
+  date: string
+}
 
 export interface RepoSelection {
   path: string

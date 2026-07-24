@@ -1,19 +1,20 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import type { CommitInfo, CommitRange, RepoSelection } from '../../shared/types'
 
-type RangeType = CommitRange['type']
+function today(): string {
+  const d = new Date()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${month}-${day}`
+}
 
 function defaultFileName(repoName: string): string {
-  const date = new Date().toISOString().slice(0, 10)
-  return `${repoName}-summary-${date}.md`
+  return `${repoName}-summary-${today()}.md`
 }
 
 function App(): React.JSX.Element {
   const [repo, setRepo] = useState<RepoSelection | null>(null)
-  const [rangeType, setRangeType] = useState<RangeType>('recent')
-  const [recentCount, setRecentCount] = useState(20)
-  const [since, setSince] = useState('')
-  const [until, setUntil] = useState('')
+  const [date, setDate] = useState(today())
   const [language, setLanguage] = useState<'ko' | 'en'>('ko')
 
   const [commits, setCommits] = useState<CommitInfo[] | null>(null)
@@ -26,12 +27,7 @@ function App(): React.JSX.Element {
   const [savedPath, setSavedPath] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const range: CommitRange = useMemo(() => {
-    if (rangeType === 'recent') return { type: 'recent', count: recentCount }
-    if (rangeType === 'dateRange')
-      return { type: 'dateRange', since: since || undefined, until: until || undefined }
-    return { type: 'all' }
-  }, [rangeType, recentCount, since, until])
+  const range: CommitRange = { date }
 
   async function handleSelectRepo(): Promise<void> {
     setError(null)
@@ -48,32 +44,34 @@ function App(): React.JSX.Element {
     }
   }
 
-  async function handleGenerate(): Promise<void> {
+  async function handleCheckCommits(): Promise<void> {
     if (!repo) return
     setError(null)
     setSavedPath(null)
+    setSummary('')
+    setCommits(null)
     setLoadingCommits(true)
-    let fetchedCommits: CommitInfo[]
     try {
-      fetchedCommits = await window.api.getCommits(repo.path, range)
+      const fetchedCommits = await window.api.getCommits(repo.path, range)
       setCommits(fetchedCommits)
+      if (fetchedCommits.length === 0) {
+        setError('선택한 날짜에 커밋이 없습니다.')
+      }
     } catch (err) {
       setError((err as Error).message)
+    } finally {
       setLoadingCommits(false)
-      return
     }
-    setLoadingCommits(false)
+  }
 
-    if (fetchedCommits.length === 0) {
-      setError('선택한 범위에 커밋이 없습니다.')
-      return
-    }
-
+  async function handleGenerateSummary(): Promise<void> {
+    if (!repo || !commits || commits.length === 0) return
+    setError(null)
     setLoadingSummary(true)
     try {
       const result = await window.api.generateSummary({
         projectName: repo.name,
-        commits: fetchedCommits,
+        commits,
         language
       })
       setSummary(result)
@@ -130,59 +128,16 @@ function App(): React.JSX.Element {
         <section className="card">
           <h2>2. 커밋 범위</h2>
           <div className="row">
-            <label>
-              <input
-                type="radio"
-                name="range"
-                checked={rangeType === 'recent'}
-                onChange={() => setRangeType('recent')}
-              />
-              최근
-              <input
-                type="number"
-                min={1}
-                value={recentCount}
-                onChange={(e) => setRecentCount(Number(e.target.value) || 1)}
-                disabled={rangeType !== 'recent'}
-                className="number-input"
-              />
-              개
-            </label>
-          </div>
-          <div className="row">
-            <label>
-              <input
-                type="radio"
-                name="range"
-                checked={rangeType === 'dateRange'}
-                onChange={() => setRangeType('dateRange')}
-              />
-              날짜 범위
-            </label>
+            <label>날짜</label>
             <input
               type="date"
-              value={since}
-              onChange={(e) => setSince(e.target.value)}
-              disabled={rangeType !== 'dateRange'}
+              value={date}
+              onChange={(e) => {
+                setDate(e.target.value)
+                setCommits(null)
+                setSummary('')
+              }}
             />
-            <span>~</span>
-            <input
-              type="date"
-              value={until}
-              onChange={(e) => setUntil(e.target.value)}
-              disabled={rangeType !== 'dateRange'}
-            />
-          </div>
-          <div className="row">
-            <label>
-              <input
-                type="radio"
-                name="range"
-                checked={rangeType === 'all'}
-                onChange={() => setRangeType('all')}
-              />
-              전체 커밋
-            </label>
           </div>
           <div className="row">
             <span>요약 언어:</span>
@@ -192,15 +147,20 @@ function App(): React.JSX.Element {
             </select>
           </div>
           <div className="row">
-            <button onClick={handleGenerate} disabled={busy}>
-              {loadingCommits
-                ? '커밋 조회 중...'
-                : loadingSummary
-                  ? 'Claude로 요약 생성 중...'
-                  : '요약 생성'}
+            <button onClick={handleCheckCommits} disabled={busy}>
+              {loadingCommits ? '커밋 조회 중...' : '커밋 조회'}
             </button>
-            {commits && <span className="path-display">커밋 {commits.length}개 조회됨</span>}
+            {commits && commits.length > 0 && (
+              <span className="path-display">커밋 {commits.length}개 조회됨</span>
+            )}
           </div>
+          {commits && commits.length > 0 && (
+            <div className="row">
+              <button onClick={handleGenerateSummary} disabled={busy}>
+                {loadingSummary ? 'Claude로 요약 생성 중...' : `커밋 ${commits.length}개 요약 생성`}
+              </button>
+            </div>
+          )}
         </section>
       )}
 

@@ -34,18 +34,14 @@ export async function getRepoName(repoPath: string): Promise<string> {
 }
 
 export async function getCommits({ repoPath, range }: GetCommitsOptions): Promise<CommitInfo[]> {
+  // git log의 --since/--until은 커미터 날짜 기준으로 필터링되어 rebase/amend로
+  // 커미터 날짜만 갱신된 과거 커밋까지 통과시킬 수 있다. 우리가 쓰는 건 작성자 날짜(%ad)이므로
+  // 필터 없이 전체를 가져온 뒤 작성자 날짜를 직접 비교해 걸러낸다.
   const args = [
     'log',
     `--pretty=format:%H${FIELD_SEP}%an${FIELD_SEP}%ad${FIELD_SEP}%B${RECORD_SEP}`,
     '--date=format:%Y-%m-%d %H:%M:%S'
   ]
-
-  if (range.type === 'recent') {
-    args.push('-n', String(range.count))
-  } else if (range.type === 'dateRange') {
-    if (range.since) args.push(`--since=${range.since}`)
-    if (range.until) args.push(`--until=${range.until}`)
-  }
 
   const { stdout } = await execFileAsync('git', args, {
     cwd: repoPath,
@@ -65,4 +61,5 @@ export async function getCommits({ repoPath, range }: GetCommitsOptions): Promis
         message: rest.join(FIELD_SEP).trim()
       }
     })
+    .filter((commit) => commit.date.startsWith(range.date))
 }
