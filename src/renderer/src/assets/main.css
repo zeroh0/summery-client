@@ -111,6 +111,7 @@ select {
 .repo-list {
   list-style: none;
   margin-top: 8px;
+  margin-bottom: 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
