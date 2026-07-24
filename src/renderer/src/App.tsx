@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { CommitInfo, CommitRange, RepoSelection } from '../../shared/types'
+import type { CommitInfo, CommitRange, RepoCommits, RepoSelection } from '../../shared/types'
 
 function today(): string {
   const d = new Date()
@@ -8,16 +8,16 @@ function today(): string {
   return `${d.getFullYear()}-${month}-${day}`
 }
 
-function defaultFileName(repoName: string): string {
-  return `${repoName}-summary-${today()}.md`
+function defaultFileName(date: string): string {
+  return `commit-summary-${date}.md`
 }
 
 function App(): React.JSX.Element {
-  const [repo, setRepo] = useState<RepoSelection | null>(null)
+  const [repos, setRepos] = useState<RepoSelection[]>([])
   const [date, setDate] = useState(today())
   const [language, setLanguage] = useState<'ko' | 'en'>('ko')
 
-  const [commits, setCommits] = useState<CommitInfo[] | null>(null)
+  const [commitsByRepo, setCommitsByRepo] = useState<Record<string, CommitInfo[]> | null>(null)
   const [summary, setSummary] = useState('')
   const [outputDir, setOutputDir] = useState<string | null>(null)
   const [fileName, setFileName] = useState('')
@@ -28,33 +28,51 @@ function App(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null)
 
   const range: CommitRange = { date }
+  const totalCommits = commitsByRepo
+    ? Object.values(commitsByRepo).reduce((sum, c) => sum + c.length, 0)
+    : 0
 
-  async function handleSelectRepo(): Promise<void> {
+  function resetResults(): void {
+    setCommitsByRepo(null)
+    setSummary('')
+    setSavedPath(null)
+  }
+
+  async function handleAddRepo(): Promise<void> {
     setError(null)
     try {
       const selection = await window.api.selectRepo()
       if (!selection) return
-      setRepo(selection)
-      setCommits(null)
-      setSummary('')
-      setSavedPath(null)
-      setFileName(defaultFileName(selection.name))
+      if (repos.some((r) => r.path === selection.path)) return
+      if (repos.length === 0) setFileName(defaultFileName(date))
+      setRepos((prev) => [...prev, selection])
+      resetResults()
     } catch (err) {
       setError((err as Error).message)
     }
   }
 
+  function handleRemoveRepo(path: string): void {
+    setRepos((prev) => prev.filter((r) => r.path !== path))
+    resetResults()
+  }
+
   async function handleCheckCommits(): Promise<void> {
-    if (!repo) return
+    if (repos.length === 0) return
     setError(null)
-    setSavedPath(null)
-    setSummary('')
-    setCommits(null)
+    resetResults()
     setLoadingCommits(true)
     try {
-      const fetchedCommits = await window.api.getCommits(repo.path, range)
-      setCommits(fetchedCommits)
-      if (fetchedCommits.length === 0) {
+      const entries = await Promise.all(
+        repos.map(async (repo) => {
+          const commits = await window.api.getCommits(repo.path, range)
+          return [repo.path, commits] as const
+        })
+      )
+      const map = Object.fromEntries(entries)
+      setCommitsByRepo(map)
+      const total = entries.reduce((sum, [, commits]) => sum + commits.length, 0)
+      if (total === 0) {
         setError('선택한 날짜에 커밋이 없습니다.')
       }
     } catch (err) {
@@ -65,15 +83,14 @@ function App(): React.JSX.Element {
   }
 
   async function handleGenerateSummary(): Promise<void> {
-    if (!repo || !commits || commits.length === 0) return
+    if (!commitsByRepo || totalCommits === 0) return
     setError(null)
     setLoadingSummary(true)
     try {
-      const result = await window.api.generateSummary({
-        projectName: repo.name,
-        commits,
-        language
-      })
+      const repoPayload: RepoCommits[] = repos
+        .map((repo) => ({ projectName: repo.name, commits: commitsByRepo[repo.path] ?? [] }))
+        .filter((r) => r.commits.length > 0)
+      const result = await window.api.generateSummary({ date, repos: repoPayload, language })
       setSummary(result)
     } catch (err) {
       setError((err as Error).message)
@@ -115,16 +132,32 @@ function App(): React.JSX.Element {
       <section className="card">
         <h2>1. 저장소 선택</h2>
         <div className="row">
-          <button onClick={handleSelectRepo} disabled={busy}>
-            폴더 선택
+          <button onClick={handleAddRepo} disabled={busy}>
+            저장소 추가
           </button>
-          <span className="path-display">
-            {repo ? `${repo.name} — ${repo.path}` : '선택된 저장소 없음'}
-          </span>
+          {repos.length === 0 && <span className="path-display">선택된 저장소 없음</span>}
         </div>
+        {repos.length > 0 && (
+          <ul className="repo-list">
+            {repos.map((r) => (
+              <li key={r.path} className="repo-list-item">
+                <span className="path-display">
+                  {r.name} — {r.path}
+                </span>
+                <button
+                  className="remove-button"
+                  onClick={() => handleRemoveRepo(r.path)}
+                  disabled={busy}
+                >
+                  제거
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
-      {repo && (
+      {repos.length > 0 && (
         <section className="card">
           <h2>2. 커밋 범위</h2>
           <div className="row">
@@ -134,8 +167,7 @@ function App(): React.JSX.Element {
               value={date}
               onChange={(e) => {
                 setDate(e.target.value)
-                setCommits(null)
-                setSummary('')
+                resetResults()
               }}
             />
           </div>
@@ -150,14 +182,21 @@ function App(): React.JSX.Element {
             <button onClick={handleCheckCommits} disabled={busy}>
               {loadingCommits ? '커밋 조회 중...' : '커밋 조회'}
             </button>
-            {commits && commits.length > 0 && (
-              <span className="path-display">커밋 {commits.length}개 조회됨</span>
-            )}
           </div>
-          {commits && commits.length > 0 && (
+          {commitsByRepo && totalCommits > 0 && (
+            <ul className="repo-list">
+              {repos.map((r) => (
+                <li key={r.path} className="repo-list-item">
+                  <span className="path-display">{r.name}</span>
+                  <span className="path-display">{commitsByRepo[r.path]?.length ?? 0}개</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {commitsByRepo && totalCommits > 0 && (
             <div className="row">
               <button onClick={handleGenerateSummary} disabled={busy}>
-                {loadingSummary ? 'Claude로 요약 생성 중...' : `커밋 ${commits.length}개 요약 생성`}
+                {loadingSummary ? 'Claude로 요약 생성 중...' : `커밋 ${totalCommits}개 요약 생성`}
               </button>
             </div>
           )}

@@ -14,9 +14,14 @@ export interface RepoSelection {
   name: string
 }
 
-export interface GenerateSummaryPayload {
+export interface RepoCommits {
   projectName: string
   commits: CommitInfo[]
+}
+
+export interface GenerateSummaryPayload {
+  date: string
+  repos: RepoCommits[]
   language: 'ko' | 'en'
 }
 

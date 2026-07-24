@@ -92,7 +92,6 @@ button:disabled {
   cursor: not-allowed;
 }
 
-input[type='number'],
 input[type='date'],
 input[type='text'],
 select {
@@ -107,6 +106,30 @@ select {
 .filename-input {
   flex: 1;
   min-width: 200px;
+}
+
+.repo-list {
+  list-style: none;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.repo-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background-color: var(--ev-c-black-mute);
+  border: 1px solid var(--ev-c-gray-3);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.remove-button {
+  padding: 4px 10px;
+  font-size: 12px;
 }
 
 .summary-textarea {
