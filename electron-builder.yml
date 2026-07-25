@@ -36,3 +36,7 @@ linux:
 appImage:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false
+publish:
+  provider: github
+  owner: zeroh0
+  repo: summery-client
