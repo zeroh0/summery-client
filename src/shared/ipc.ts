@@ -6,5 +6,9 @@ export const IPC = {
   saveMarkdown: 'fs:saveMarkdown',
   notionGetSettings: 'notion:getSettings',
   notionSaveSettings: 'notion:saveSettings',
-  notionUpload: 'notion:upload'
+  notionUpload: 'notion:upload',
+  settingsGet: 'settings:get',
+  settingsSave: 'settings:save',
+  automationRunNow: 'automation:runNow',
+  automationCompleted: 'automation:completed'
 } as const

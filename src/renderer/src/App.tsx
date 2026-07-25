@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react'
-import type { CommitInfo, CommitRange, RepoCommits, RepoSelection } from '../../shared/types'
+import type {
+  AppSettings,
+  AutomationLastRun,
+  AutomationSettings,
+  CommitInfo,
+  CommitRange,
+  RepoCommits,
+  RepoSelection
+} from '../../shared/types'
 
 function today(): string {
   const d = new Date()
@@ -35,12 +43,43 @@ function App(): React.JSX.Element {
   const [notionUrl, setNotionUrl] = useState<string | null>(null)
   const [notionError, setNotionError] = useState<string | null>(null)
 
+  const [automation, setAutomation] = useState<AutomationSettings>({
+    enabled: false,
+    time: '09:00',
+    uploadToNotion: false
+  })
+  const [lastRun, setLastRun] = useState<AutomationLastRun | null>(null)
+  const [runningNow, setRunningNow] = useState(false)
+  const [automationExpanded, setAutomationExpanded] = useState(false)
+
   useEffect(() => {
     window.api.notionGetSettings().then((status) => {
       setNotionConfigured(status.configured)
       setNotionDatabaseId(status.databaseId)
     })
+    window.api.settingsGet().then((settings) => {
+      setRepos(settings.repos)
+      setOutputDir(settings.outputDir)
+      setLanguage(settings.language)
+      setAutomation(settings.automation)
+      setLastRun(settings.lastRun)
+    })
+    return window.api.onAutomationCompleted(() => {
+      window.api.settingsGet().then((settings) => setLastRun(settings.lastRun))
+    })
   }, [])
+
+  async function persistSettings(
+    overrides: Partial<Pick<AppSettings, 'repos' | 'outputDir' | 'language' | 'automation'>>
+  ): Promise<void> {
+    await window.api.settingsSave({
+      repos: overrides.repos ?? repos,
+      outputDir: overrides.outputDir ?? outputDir,
+      language: overrides.language ?? language,
+      automation: overrides.automation ?? automation,
+      lastRun
+    })
+  }
 
   const range: CommitRange = { date }
   const totalCommits = commitsByRepo
@@ -59,16 +98,20 @@ function App(): React.JSX.Element {
       const selection = await window.api.selectRepo()
       if (!selection) return
       if (repos.some((r) => r.path === selection.path)) return
-      setRepos((prev) => [...prev, selection])
+      const nextRepos = [...repos, selection]
+      setRepos(nextRepos)
       resetResults()
+      await persistSettings({ repos: nextRepos })
     } catch (err) {
       setError((err as Error).message)
     }
   }
 
-  function handleRemoveRepo(path: string): void {
-    setRepos((prev) => prev.filter((r) => r.path !== path))
+  async function handleRemoveRepo(path: string): Promise<void> {
+    const nextRepos = repos.filter((r) => r.path !== path)
+    setRepos(nextRepos)
     resetResults()
+    await persistSettings({ repos: nextRepos })
   }
 
   async function handleCheckCommits(): Promise<void> {
@@ -118,7 +161,10 @@ function App(): React.JSX.Element {
     setError(null)
     try {
       const dir = await window.api.selectOutputDir()
-      if (dir) setOutputDir(dir)
+      if (dir) {
+        setOutputDir(dir)
+        await persistSettings({ outputDir: dir })
+      }
     } catch (err) {
       setError((err as Error).message)
     }
@@ -168,6 +214,34 @@ function App(): React.JSX.Element {
     }
   }
 
+  async function handleToggleAutomation(): Promise<void> {
+    const next = { ...automation, enabled: !automation.enabled }
+    setAutomation(next)
+    await persistSettings({ automation: next })
+  }
+
+  async function handleChangeAutomationTime(time: string): Promise<void> {
+    const next = { ...automation, time }
+    setAutomation(next)
+    await persistSettings({ automation: next })
+  }
+
+  async function handleToggleAutomationNotion(): Promise<void> {
+    const next = { ...automation, uploadToNotion: !automation.uploadToNotion }
+    setAutomation(next)
+    await persistSettings({ automation: next })
+  }
+
+  async function handleRunNow(): Promise<void> {
+    setRunningNow(true)
+    try {
+      const settings = await window.api.automationRunNow()
+      setLastRun(settings.lastRun)
+    } finally {
+      setRunningNow(false)
+    }
+  }
+
   const busy = loadingCommits || loadingSummary
 
   return (
@@ -176,6 +250,101 @@ function App(): React.JSX.Element {
         <h1>Summery</h1>
         <p className="subtitle">커밋 히스토리를 Claude Code로 요약해서 마크다운으로 저장합니다.</p>
       </header>
+
+      <section className="card">
+        <button
+          className="collapsible-header"
+          onClick={() => setAutomationExpanded((prev) => !prev)}
+        >
+          <span>{automationExpanded ? '▾' : '▸'} 자동화 (매일 자동 실행)</span>
+        </button>
+        {automationExpanded && (
+          <>
+            <p className="subtitle">
+              아래 저장소 목록을 대상으로, 매일 지정한 시간에 오늘 날짜 커밋을 자동으로 요약해
+              저장합니다. 로그인 시 백그라운드로 켜져 있어야 동작합니다.
+            </p>
+            <div className="row">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={automation.enabled}
+                  onChange={handleToggleAutomation}
+                />
+                자동 실행 사용
+              </label>
+            </div>
+            <div className="row">
+              <label>실행 시간</label>
+              <input
+                type="time"
+                value={automation.time}
+                onChange={(e) => handleChangeAutomationTime(e.target.value)}
+                disabled={!automation.enabled}
+              />
+            </div>
+            <div className="row">
+              <button onClick={handleSelectOutputDir} disabled={busy}>
+                저장 폴더 선택
+              </button>
+              <span className="path-display">{outputDir ?? '선택된 폴더 없음'}</span>
+            </div>
+
+            <h3 className="subsection-title">Notion 연결 (자동 업로드용)</h3>
+            <div className="row">
+              <label>Integration Token</label>
+              <input
+                type="password"
+                className="filename-input"
+                placeholder={notionConfigured ? '저장됨 (변경할 때만 입력)' : 'ntn_...'}
+                value={notionToken}
+                onChange={(e) => setNotionToken(e.target.value)}
+              />
+            </div>
+            <div className="row">
+              <label>데이터베이스</label>
+              <input
+                type="text"
+                className="filename-input"
+                placeholder="데이터베이스 ID 또는 URL"
+                value={notionDatabaseId}
+                onChange={(e) => setNotionDatabaseId(e.target.value)}
+              />
+              <button
+                onClick={handleSaveNotionSettings}
+                disabled={notionSavingSettings || !notionDatabaseId}
+              >
+                {notionSavingSettings ? '저장 중...' : '연결 저장'}
+              </button>
+            </div>
+            {notionError && <div className="error-banner">{notionError}</div>}
+            <div className="row">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={automation.uploadToNotion}
+                  onChange={handleToggleAutomationNotion}
+                  disabled={!automation.enabled || !notionConfigured}
+                />
+                Notion에도 자동 업로드
+              </label>
+              {!notionConfigured && (
+                <span className="path-display">(위에서 Notion을 먼저 연결해주세요)</span>
+              )}
+            </div>
+            <div className="row">
+              <button onClick={handleRunNow} disabled={runningNow || repos.length === 0}>
+                {runningNow ? '실행 중...' : '지금 실행'}
+              </button>
+            </div>
+            {lastRun && (
+              <div className={lastRun.success ? 'success-banner' : 'error-banner'}>
+                마지막 실행: {new Date(lastRun.ranAt).toLocaleString('ko-KR')} — {lastRun.message}
+              </div>
+            )}
+          </>
+        )}
+      </section>
 
       <section className="card">
         <h2>1. 저장소 선택</h2>
@@ -221,7 +390,14 @@ function App(): React.JSX.Element {
           </div>
           <div className="row">
             <span>요약 언어:</span>
-            <select value={language} onChange={(e) => setLanguage(e.target.value as 'ko' | 'en')}>
+            <select
+              value={language}
+              onChange={(e) => {
+                const next = e.target.value as 'ko' | 'en'
+                setLanguage(next)
+                void persistSettings({ language: next })
+              }}
+            >
               <option value="ko">한국어</option>
               <option value="en">English</option>
             </select>
@@ -292,35 +468,14 @@ function App(): React.JSX.Element {
         <section className="card">
           <h2>5. Notion 업로드</h2>
           <div className="row">
-            <label>Integration Token</label>
-            <input
-              type="password"
-              className="filename-input"
-              placeholder={notionConfigured ? '저장됨 (변경할 때만 입력)' : 'ntn_...'}
-              value={notionToken}
-              onChange={(e) => setNotionToken(e.target.value)}
-            />
-          </div>
-          <div className="row">
-            <label>데이터베이스</label>
-            <input
-              type="text"
-              className="filename-input"
-              placeholder="데이터베이스 ID 또는 URL"
-              value={notionDatabaseId}
-              onChange={(e) => setNotionDatabaseId(e.target.value)}
-            />
-            <button
-              onClick={handleSaveNotionSettings}
-              disabled={notionSavingSettings || !notionDatabaseId}
-            >
-              {notionSavingSettings ? '저장 중...' : '설정 저장'}
-            </button>
-          </div>
-          <div className="row">
             <button onClick={handleUploadToNotion} disabled={!notionConfigured || notionUploading}>
               {notionUploading ? '업로드 중...' : 'Notion에 업로드'}
             </button>
+            {!notionConfigured && (
+              <span className="path-display">
+                (맨 위 자동화 섹션에서 Notion을 먼저 연결해주세요)
+              </span>
+            )}
           </div>
           {notionError && <div className="error-banner">{notionError}</div>}
           {notionUrl && (

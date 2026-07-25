@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import { IPC } from '../shared/ipc'
 import type {
+  AppSettings,
   CommitInfo,
   CommitRange,
   GenerateSummaryPayload,
@@ -28,7 +29,16 @@ const api = {
   notionSaveSettings: (payload: NotionSettings): Promise<void> =>
     ipcRenderer.invoke(IPC.notionSaveSettings, payload),
   notionUpload: (payload: UploadToNotionPayload): Promise<UploadToNotionResult> =>
-    ipcRenderer.invoke(IPC.notionUpload, payload)
+    ipcRenderer.invoke(IPC.notionUpload, payload),
+  settingsGet: (): Promise<AppSettings> => ipcRenderer.invoke(IPC.settingsGet),
+  settingsSave: (settings: AppSettings): Promise<void> =>
+    ipcRenderer.invoke(IPC.settingsSave, settings),
+  automationRunNow: (): Promise<AppSettings> => ipcRenderer.invoke(IPC.automationRunNow),
+  onAutomationCompleted: (callback: () => void): (() => void) => {
+    const listener = (): void => callback()
+    ipcRenderer.on(IPC.automationCompleted, listener)
+    return () => ipcRenderer.removeListener(IPC.automationCompleted, listener)
+  }
 }
 
 export type Api = typeof api

@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, dialog } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, dialog, Tray, Menu, nativeImage } from 'electron'
 import { join } from 'path'
 import { writeFile, mkdir } from 'fs/promises'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -7,8 +7,11 @@ import { getCommits, getRepoName, isGitRepo } from './git'
 import { generateSummary } from './claude'
 import { buildSummaryPrompt } from './prompt'
 import { loadNotionSettings, saveNotionSettings, uploadSummaryToNotion } from './notion'
+import { loadAppSettings, saveAppSettings } from './settings'
+import { runAutomation, rescheduleAutomation } from './automation'
 import { IPC } from '../shared/ipc'
 import type {
+  AppSettings,
   CommitRange,
   GenerateSummaryPayload,
   NotionSettings,
@@ -19,6 +22,10 @@ import type {
   UploadToNotionPayload,
   UploadToNotionResult
 } from '../shared/types'
+
+let mainWindow: BrowserWindow | null = null
+let tray: Tray | null = null
+let isQuitting = false
 
 function registerIpcHandlers(): void {
   ipcMain.handle(IPC.selectRepo, async (): Promise<RepoSelection | null> => {
@@ -94,11 +101,60 @@ function registerIpcHandlers(): void {
       })
     }
   )
+
+  ipcMain.handle(IPC.settingsGet, async (): Promise<AppSettings> => {
+    return loadAppSettings()
+  })
+
+  ipcMain.handle(IPC.settingsSave, async (_event, settings: AppSettings) => {
+    await saveAppSettings(settings)
+    app.setLoginItemSettings({ openAtLogin: settings.automation.enabled })
+    await rescheduleAutomation()
+  })
+
+  ipcMain.handle(IPC.automationRunNow, async (): Promise<AppSettings> => {
+    await runAutomation()
+    return loadAppSettings()
+  })
+}
+
+function createTray(): void {
+  const trayIcon = nativeImage.createFromPath(icon).resize({ width: 18, height: 18 })
+  tray = new Tray(trayIcon)
+  tray.setToolTip('Summery')
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      {
+        label: '열기',
+        click: () => {
+          if (mainWindow) {
+            mainWindow.show()
+          } else {
+            createWindow()
+          }
+        }
+      },
+      {
+        label: '지금 자동 요약 실행',
+        click: () => void runAutomation()
+      },
+      { type: 'separator' },
+      {
+        label: '종료',
+        click: () => {
+          isQuitting = true
+          app.quit()
+        }
+      }
+    ])
+  )
+  tray.on('click', () => {
+    if (mainWindow) mainWindow.show()
+  })
 }
 
 function createWindow(): void {
-  // Create the browser window.
-  const mainWindow = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 900,
     height: 670,
     show: false,
@@ -111,7 +167,16 @@ function createWindow(): void {
   })
 
   mainWindow.on('ready-to-show', () => {
-    mainWindow.show()
+    mainWindow?.show()
+  })
+
+  // 창을 닫아도 자동 스케줄이 계속 돌 수 있도록 실제로 종료하지 않고 숨긴다.
+  // 트레이의 "종료" 또는 Cmd+Q(before-quit)로만 완전히 종료된다.
+  mainWindow.on('close', (event) => {
+    if (!isQuitting) {
+      event.preventDefault()
+      mainWindow?.hide()
+    }
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
@@ -145,12 +210,19 @@ app.whenReady().then(() => {
   registerIpcHandlers()
 
   createWindow()
+  createTray()
+  void rescheduleAutomation()
 
   app.on('activate', function () {
     // On macOS it's common to re-create a window in the app when the
     // dock icon is clicked and there are no other windows open.
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    else mainWindow?.show()
   })
+})
+
+app.on('before-quit', () => {
+  isQuitting = true
 })
 
 // Quit when all windows are closed, except on macOS. There, it's common

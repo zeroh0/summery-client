@@ -55,3 +55,23 @@ export interface UploadToNotionPayload {
 export interface UploadToNotionResult {
   url: string
 }
+
+export interface AutomationSettings {
+  enabled: boolean
+  time: string
+  uploadToNotion: boolean
+}
+
+export interface AutomationLastRun {
+  ranAt: string
+  success: boolean
+  message: string
+}
+
+export interface AppSettings {
+  repos: RepoSelection[]
+  outputDir: string | null
+  language: 'ko' | 'en'
+  automation: AutomationSettings
+  lastRun: AutomationLastRun | null
+}
