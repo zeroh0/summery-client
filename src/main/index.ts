@@ -1,6 +1,5 @@
 import { app, shell, BrowserWindow, ipcMain, dialog, Tray, Menu, nativeImage } from 'electron'
 import { join } from 'path'
-import { writeFile, mkdir } from 'fs/promises'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { getCommits, getRepoName, isGitRepo } from './git'
@@ -9,6 +8,7 @@ import { buildSummaryPrompt } from './prompt'
 import { loadNotionSettings, saveNotionSettings, uploadSummaryToNotion } from './notion'
 import { loadAppSettings, saveAppSettings } from './settings'
 import { runAutomation, rescheduleAutomation } from './automation'
+import { saveMarkdownFile } from './local-save'
 import { IPC } from '../shared/ipc'
 import type {
   AppSettings,
@@ -63,9 +63,7 @@ function registerIpcHandlers(): void {
     IPC.saveMarkdown,
     async (_event, payload: SaveMarkdownPayload): Promise<SaveMarkdownResult> => {
       const { outputDir, fileName, content } = payload
-      await mkdir(outputDir, { recursive: true })
-      const filePath = join(outputDir, fileName)
-      await writeFile(filePath, content, 'utf-8')
+      const filePath = await saveMarkdownFile(outputDir, fileName, content)
       return { filePath }
     }
   )

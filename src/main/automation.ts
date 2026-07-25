@@ -1,11 +1,10 @@
 import { BrowserWindow, Notification } from 'electron'
-import { mkdir, writeFile } from 'fs/promises'
-import { join } from 'path'
 import { getCommits } from './git'
 import { buildSummaryPrompt } from './prompt'
 import { generateSummary } from './claude'
 import { loadNotionSettings, uploadSummaryToNotion } from './notion'
 import { loadAppSettings, saveAppSettings } from './settings'
+import { saveMarkdownFile } from './local-save'
 import { IPC } from '../shared/ipc'
 import type { RepoCommits } from '../shared/types'
 
@@ -59,9 +58,7 @@ export async function runAutomation(): Promise<void> {
       const summary = await generateSummary(prompt)
 
       const fileName = defaultFileName(date)
-      await mkdir(settings.outputDir, { recursive: true })
-      const filePath = join(settings.outputDir, fileName)
-      await writeFile(filePath, summary, 'utf-8')
+      const filePath = await saveMarkdownFile(settings.outputDir, fileName, summary)
 
       // 로컬 저장은 이미 끝났으니, Notion 업로드가 (토큰 만료 등으로) 실패해도
       // 전체 실행을 실패로 덮어써서 로컬 저장 성공 사실을 가리지 않도록 별도로 처리한다.

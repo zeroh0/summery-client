@@ -53,6 +53,41 @@ function normalizeId(input: string): string {
   return `${id.slice(0, 8)}-${id.slice(8, 12)}-${id.slice(12, 16)}-${id.slice(16, 20)}-${id.slice(20)}`
 }
 
+const MAX_TITLE_ATTEMPTS = 200
+
+async function titleExists(
+  client: Client,
+  dataSourceId: string,
+  titleProperty: string,
+  title: string
+): Promise<boolean> {
+  const result = await client.dataSources.query({
+    data_source_id: dataSourceId,
+    filter: { property: titleProperty, title: { equals: title } },
+    page_size: 1
+  })
+  return result.results.length > 0
+}
+
+// 같은 제목의 페이지가 이미 있으면 덮어쓰지 않고 "{제목} (1)"처럼 번호를 붙인다.
+async function resolveNonCollidingTitle(
+  client: Client,
+  dataSourceId: string,
+  titleProperty: string,
+  title: string
+): Promise<string> {
+  if (!(await titleExists(client, dataSourceId, titleProperty, title))) {
+    return title
+  }
+  for (let n = 1; n <= MAX_TITLE_ATTEMPTS; n++) {
+    const candidate = `${title} (${n})`
+    if (!(await titleExists(client, dataSourceId, titleProperty, candidate))) {
+      return candidate
+    }
+  }
+  return `${title} (${Date.now()})`
+}
+
 export async function uploadSummaryToNotion(params: {
   token: string
   databaseId: string
@@ -71,9 +106,8 @@ export async function uploadSummaryToNotion(params: {
   if (!('data_sources' in database) || database.data_sources.length === 0) {
     throw new Error('데이터베이스 속성 정보를 가져올 수 없습니다. 접근 권한을 확인해주세요.')
   }
-  const dataSource = await client.dataSources.retrieve({
-    data_source_id: database.data_sources[0].id
-  })
+  const dataSourceId = database.data_sources[0].id
+  const dataSource = await client.dataSources.retrieve({ data_source_id: dataSourceId })
   if (!('properties' in dataSource)) {
     throw new Error('데이터베이스 속성 정보를 가져올 수 없습니다. 접근 권한을 확인해주세요.')
   }
@@ -84,8 +118,10 @@ export async function uploadSummaryToNotion(params: {
     throw new Error('데이터베이스에 제목(title) 속성이 없습니다.')
   }
 
+  const uniqueTitle = await resolveNonCollidingTitle(client, dataSourceId, titleProperty, title)
+
   const properties: Record<string, unknown> = {
-    [titleProperty]: { title: [{ text: { content: title } }] }
+    [titleProperty]: { title: [{ text: { content: uniqueTitle } }] }
   }
   if (dateProperty) {
     properties[dateProperty] = { date: { start: date } }
