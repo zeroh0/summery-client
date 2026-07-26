@@ -10,7 +10,7 @@ body {
 }
 
 .app {
-  max-width: 720px;
+  max-width: 1000px;
   margin: 0 auto;
   padding: 32px 24px 64px;
 }
@@ -158,7 +158,13 @@ select {
   padding: 8px 12px;
 }
 
+.repo-list-item .path-display {
+  flex: 1;
+  min-width: 0;
+}
+
 .remove-button {
+  flex-shrink: 0;
   padding: 4px 10px;
   font-size: 12px;
 }
