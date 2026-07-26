@@ -209,7 +209,7 @@ function App(): React.JSX.Element {
     setNotionUploading(true)
     try {
       const result = await window.api.notionUpload({
-        title: `${date} 커밋 요약`,
+        title: `${date} 요약`,
         date,
         markdown: summary
       })

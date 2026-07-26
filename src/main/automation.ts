@@ -73,7 +73,7 @@ export async function runAutomation(): Promise<void> {
             await uploadSummaryToNotion({
               token: notionSettings.token,
               databaseId: notionSettings.databaseId,
-              title: `${date} 커밋 요약`,
+              title: `${date} 요약`,
               date,
               markdown: summary
             })
