@@ -9,11 +9,21 @@ import type {
   RepoSelection
 } from '../../shared/types'
 
-function today(): string {
-  const d = new Date()
+function formatDate(d: Date): string {
   const month = String(d.getMonth() + 1).padStart(2, '0')
   const day = String(d.getDate()).padStart(2, '0')
   return `${d.getFullYear()}-${month}-${day}`
+}
+
+function today(): string {
+  return formatDate(new Date())
+}
+
+function shiftDate(dateStr: string, deltaDays: number): string {
+  const [year, month, day] = dateStr.split('-').map(Number)
+  const next = new Date(year, month - 1, day)
+  next.setDate(next.getDate() + deltaDays)
+  return formatDate(next)
 }
 
 function defaultFileName(date: string): string {
@@ -394,6 +404,22 @@ function App(): React.JSX.Element {
                 resetResults()
               }}
             />
+            <button
+              onClick={() => {
+                setDate((prev) => shiftDate(prev, -1))
+                resetResults()
+              }}
+            >
+              -1일
+            </button>
+            <button
+              onClick={() => {
+                setDate((prev) => shiftDate(prev, 1))
+                resetResults()
+              }}
+            >
+              +1일
+            </button>
           </div>
           <div className="row">
             <span>요약 언어:</span>
