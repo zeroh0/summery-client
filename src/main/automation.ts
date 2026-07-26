@@ -40,7 +40,7 @@ export async function runAutomation(): Promise<void> {
       settings.repos.map(async (repo) => {
         const commits = await getCommits({
           repoPath: repo.path,
-          range: { date, authorEmail: settings.authorEmail ?? undefined }
+          range: { date, authorEmail: repo.authorEmail ?? undefined }
         })
         return { projectName: repo.name, commits }
       })

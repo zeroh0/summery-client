@@ -4,7 +4,6 @@ import type {
   AutomationLastRun,
   AutomationSettings,
   CommitInfo,
-  CommitRange,
   RepoCommits,
   RepoSelection,
   SlackAutomationSettings
@@ -43,7 +42,6 @@ function App(): React.JSX.Element {
   const [summaryRepoNames, setSummaryRepoNames] = useState<string[]>([])
   const [outputDir, setOutputDir] = useState<string | null>(null)
   const [fileName, setFileName] = useState('')
-  const [authorEmail, setAuthorEmail] = useState('')
 
   const [loadingCommits, setLoadingCommits] = useState(false)
   const [loadingSummary, setLoadingSummary] = useState(false)
@@ -90,7 +88,6 @@ function App(): React.JSX.Element {
       setRepos(settings.repos)
       setOutputDir(settings.outputDir)
       setLanguage(settings.language)
-      setAuthorEmail(settings.authorEmail ?? '')
       setAutomation(settings.automation)
       setLastRun(settings.lastRun)
       setSlackAutomation(settings.slackAutomation)
@@ -110,17 +107,13 @@ function App(): React.JSX.Element {
 
   async function persistSettings(
     overrides: Partial<
-      Pick<
-        AppSettings,
-        'repos' | 'outputDir' | 'language' | 'authorEmail' | 'automation' | 'slackAutomation'
-      >
+      Pick<AppSettings, 'repos' | 'outputDir' | 'language' | 'automation' | 'slackAutomation'>
     >
   ): Promise<void> {
     await window.api.settingsSave({
       repos: overrides.repos ?? repos,
       outputDir: overrides.outputDir ?? outputDir,
       language: overrides.language ?? language,
-      authorEmail: overrides.authorEmail ?? (authorEmail.trim() || null),
       automation: overrides.automation ?? automation,
       lastRun,
       slackAutomation: overrides.slackAutomation ?? slackAutomation,
@@ -128,7 +121,6 @@ function App(): React.JSX.Element {
     })
   }
 
-  const range: CommitRange = { date, authorEmail: authorEmail.trim() || undefined }
   const totalCommits = commitsByRepo
     ? Object.values(commitsByRepo).reduce((sum, c) => sum + c.length, 0)
     : 0
@@ -164,6 +156,18 @@ function App(): React.JSX.Element {
     await persistSettings({ repos: nextRepos })
   }
 
+  function handleRepoAuthorEmailChange(path: string, value: string): void {
+    setRepos((prev) => prev.map((r) => (r.path === path ? { ...r, authorEmail: value } : r)))
+  }
+
+  async function handleRepoAuthorEmailBlur(path: string): Promise<void> {
+    const nextRepos = repos.map((r) =>
+      r.path === path ? { ...r, authorEmail: r.authorEmail?.trim() || null } : r
+    )
+    setRepos(nextRepos)
+    await persistSettings({ repos: nextRepos })
+  }
+
   async function handleCheckCommits(): Promise<void> {
     if (repos.length === 0) return
     setError(null)
@@ -172,7 +176,10 @@ function App(): React.JSX.Element {
     try {
       const entries = await Promise.all(
         repos.map(async (repo) => {
-          const commits = await window.api.getCommits(repo.path, range)
+          const commits = await window.api.getCommits(repo.path, {
+            date,
+            authorEmail: repo.authorEmail?.trim() || undefined
+          })
           return [repo.path, commits] as const
         })
       )
@@ -539,17 +546,30 @@ function App(): React.JSX.Element {
             {repos.length > 0 && (
               <ul className="repo-list">
                 {repos.map((r) => (
-                  <li key={r.path} className="repo-list-item">
-                    <span className="path-display">
-                      {r.name} — {r.path}
-                    </span>
-                    <button
-                      className="remove-button"
-                      onClick={() => handleRemoveRepo(r.path)}
-                      disabled={busy}
-                    >
-                      제거
-                    </button>
+                  <li key={r.path} className="repo-list-item repo-list-item--stacked">
+                    <div className="row">
+                      <span className="path-display">
+                        {r.name} — {r.path}
+                      </span>
+                      <button
+                        className="remove-button"
+                        onClick={() => handleRemoveRepo(r.path)}
+                        disabled={busy}
+                      >
+                        제거
+                      </button>
+                    </div>
+                    <div className="row">
+                      <label>작성자 필터</label>
+                      <input
+                        type="text"
+                        className="filename-input"
+                        placeholder="비우면 이 저장소의 git user.email 사용"
+                        value={r.authorEmail ?? ''}
+                        onChange={(e) => handleRepoAuthorEmailChange(r.path, e.target.value)}
+                        onBlur={() => handleRepoAuthorEmailBlur(r.path)}
+                      />
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -599,17 +619,6 @@ function App(): React.JSX.Element {
                   <option value="ko">한국어</option>
                   <option value="en">English</option>
                 </select>
-              </div>
-              <div className="row">
-                <label>내 커밋만 필터링 (이메일)</label>
-                <input
-                  type="text"
-                  className="filename-input"
-                  placeholder="비우면 저장소의 git user.email 사용"
-                  value={authorEmail}
-                  onChange={(e) => setAuthorEmail(e.target.value)}
-                  onBlur={() => void persistSettings({ authorEmail: authorEmail.trim() || null })}
-                />
               </div>
               <div className="row">
                 <button onClick={handleCheckCommits} disabled={busy}>

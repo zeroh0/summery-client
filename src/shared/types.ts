@@ -15,6 +15,9 @@ export interface CommitRange {
 export interface RepoSelection {
   path: string
   name: string
+  // 저장소마다 조회하고 싶은 작성자가 다를 수 있어 저장소별로 필터를 둔다.
+  // 비어있으면 해당 저장소에 설정된 git user.email을 기준으로 필터링한다.
+  authorEmail?: string | null
 }
 
 export interface RepoCommits {
@@ -88,8 +91,6 @@ export interface AppSettings {
   repos: RepoSelection[]
   outputDir: string | null
   language: 'ko' | 'en'
-  // 비어있으면 저장소별 git user.email을 기준으로 커밋을 필터링한다.
-  authorEmail: string | null
   automation: AutomationSettings
   lastRun: AutomationLastRun | null
   // 기존 자동화(요약 생성/저장/Notion 업로드)와는 독립적인 시간에 실행된다.
