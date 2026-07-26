@@ -1,6 +1,6 @@
 {
   "name": "summery-client",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "커밋 히스토리를 Claude Code로 요약해 로컬/Notion/Obsidian에 저장하는 Electron 앱",
   "main": "./out/main/index.js",
   "author": "zeroh0",
