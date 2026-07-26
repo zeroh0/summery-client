@@ -29,6 +29,7 @@ function App(): React.JSX.Element {
   const [summary, setSummary] = useState('')
   const [outputDir, setOutputDir] = useState<string | null>(null)
   const [fileName, setFileName] = useState('')
+  const [authorEmail, setAuthorEmail] = useState('')
 
   const [loadingCommits, setLoadingCommits] = useState(false)
   const [loadingSummary, setLoadingSummary] = useState(false)
@@ -61,6 +62,7 @@ function App(): React.JSX.Element {
       setRepos(settings.repos)
       setOutputDir(settings.outputDir)
       setLanguage(settings.language)
+      setAuthorEmail(settings.authorEmail ?? '')
       setAutomation(settings.automation)
       setLastRun(settings.lastRun)
     })
@@ -70,18 +72,21 @@ function App(): React.JSX.Element {
   }, [])
 
   async function persistSettings(
-    overrides: Partial<Pick<AppSettings, 'repos' | 'outputDir' | 'language' | 'automation'>>
+    overrides: Partial<
+      Pick<AppSettings, 'repos' | 'outputDir' | 'language' | 'authorEmail' | 'automation'>
+    >
   ): Promise<void> {
     await window.api.settingsSave({
       repos: overrides.repos ?? repos,
       outputDir: overrides.outputDir ?? outputDir,
       language: overrides.language ?? language,
+      authorEmail: overrides.authorEmail ?? (authorEmail.trim() || null),
       automation: overrides.automation ?? automation,
       lastRun
     })
   }
 
-  const range: CommitRange = { date }
+  const range: CommitRange = { date, authorEmail: authorEmail.trim() || undefined }
   const totalCommits = commitsByRepo
     ? Object.values(commitsByRepo).reduce((sum, c) => sum + c.length, 0)
     : 0
@@ -401,6 +406,17 @@ function App(): React.JSX.Element {
               <option value="ko">한국어</option>
               <option value="en">English</option>
             </select>
+          </div>
+          <div className="row">
+            <label>내 커밋만 필터링 (이메일)</label>
+            <input
+              type="text"
+              className="filename-input"
+              placeholder="비우면 저장소의 git user.email 사용"
+              value={authorEmail}
+              onChange={(e) => setAuthorEmail(e.target.value)}
+              onBlur={() => void persistSettings({ authorEmail: authorEmail.trim() || null })}
+            />
           </div>
           <div className="row">
             <button onClick={handleCheckCommits} disabled={busy}>

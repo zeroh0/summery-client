@@ -59,13 +59,27 @@ async function getCommitDiff(repoPath: string, hash: string): Promise<string> {
   }
 }
 
+async function getCurrentUserEmail(repoPath: string): Promise<string | null> {
+  try {
+    const { stdout } = await execFileAsync('git', ['config', 'user.email'], { cwd: repoPath })
+    return stdout.trim() || null
+  } catch {
+    return null
+  }
+}
+
 export async function getCommits({ repoPath, range }: GetCommitsOptions): Promise<CommitInfo[]> {
+  // 여러 사람이 커밋하는 저장소에서도 "내 커밋"만 요약하도록, 작성자 이메일이 일치하는
+  // 커밋만 남긴다. range.authorEmail이 입력되어 있으면 그 값을 우선 쓰고, 없으면
+  // 저장소에 설정된 user.email을 사용한다. 둘 다 없으면 필터링 없이 전체를 사용한다.
+  const userEmail = range.authorEmail?.trim() || (await getCurrentUserEmail(repoPath))
+
   // git log의 --since/--until은 커미터 날짜 기준으로 필터링되어 rebase/amend로
   // 커미터 날짜만 갱신된 과거 커밋까지 통과시킬 수 있다. 우리가 쓰는 건 작성자 날짜(%ad)이므로
   // 필터 없이 전체를 가져온 뒤 작성자 날짜를 직접 비교해 걸러낸다.
   const args = [
     'log',
-    `--pretty=format:%H${FIELD_SEP}%an${FIELD_SEP}%ad${FIELD_SEP}%B${RECORD_SEP}`,
+    `--pretty=format:%H${FIELD_SEP}%ae${FIELD_SEP}%an${FIELD_SEP}%ad${FIELD_SEP}%B${RECORD_SEP}`,
     '--date=format:%Y-%m-%d %H:%M:%S'
   ]
 
@@ -79,19 +93,24 @@ export async function getCommits({ repoPath, range }: GetCommitsOptions): Promis
     .map((record) => record.trim())
     .filter(Boolean)
     .map((record) => {
-      const [hash, author, date, ...rest] = record.split(FIELD_SEP)
+      const [hash, email, author, date, ...rest] = record.split(FIELD_SEP)
       return {
         hash: (hash ?? '').trim(),
+        email: (email ?? '').trim(),
         author: (author ?? '').trim(),
         date: (date ?? '').trim(),
         message: rest.join(FIELD_SEP).trim()
       }
     })
     .filter((commit) => commit.date.startsWith(range.date))
+    .filter((commit) => !userEmail || commit.email.toLowerCase() === userEmail.toLowerCase())
 
   return Promise.all(
     commits.map(async (commit) => ({
-      ...commit,
+      hash: commit.hash,
+      author: commit.author,
+      date: commit.date,
+      message: commit.message,
       diff: await getCommitDiff(repoPath, commit.hash)
     }))
   )

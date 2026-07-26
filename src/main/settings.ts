@@ -7,6 +7,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   repos: [],
   outputDir: null,
   language: 'ko',
+  authorEmail: null,
   automation: { enabled: false, time: '09:00', uploadToNotion: false },
   lastRun: null
 }
