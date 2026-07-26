@@ -1,5 +1,5 @@
 import { BrowserWindow, Notification } from 'electron'
-import { getCommits } from './git'
+import { collectRepoCommits } from './git'
 import { buildSummaryPrompt } from './prompt'
 import { generateSummary } from './claude'
 import { loadNotionSettings, uploadSummaryToNotion } from './notion'
@@ -7,7 +7,6 @@ import { loadAppSettings, saveAppSettings } from './settings'
 import { saveMarkdownFile } from './local-save'
 import { yesterday, msUntil } from './date-utils'
 import { IPC } from '../shared/ipc'
-import type { RepoCommits } from '../shared/types'
 
 let timer: NodeJS.Timeout | null = null
 
@@ -36,17 +35,7 @@ export async function runAutomation(): Promise<void> {
       throw new Error('저장 폴더가 설정되어 있지 않습니다.')
     }
 
-    const entries = await Promise.all(
-      settings.repos.map(async (repo) => {
-        const commits = await getCommits({
-          repoPath: repo.path,
-          range: { date, authorEmail: repo.authorEmail ?? undefined }
-        })
-        return { projectName: repo.name, commits }
-      })
-    )
-    const repoPayload: RepoCommits[] = entries.filter((r) => r.commits.length > 0)
-    const totalCommits = repoPayload.reduce((sum, r) => sum + r.commits.length, 0)
+    const { repoPayload, totalCommits } = await collectRepoCommits(settings.repos, date)
 
     if (totalCommits === 0) {
       message = `${date}에 커밋이 없어 요약을 생성하지 않았습니다.`

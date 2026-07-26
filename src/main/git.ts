@@ -1,6 +1,6 @@
 import { execFile } from 'child_process'
 import { promisify } from 'util'
-import type { CommitInfo, CommitRange } from '../shared/types'
+import type { CommitInfo, CommitRange, RepoCommits, RepoSelection } from '../shared/types'
 
 const execFileAsync = promisify(execFile)
 
@@ -114,4 +114,29 @@ export async function getCommits({ repoPath, range }: GetCommitsOptions): Promis
       diff: await getCommitDiff(repoPath, commit.hash)
     }))
   )
+}
+
+export interface CollectedRepoCommits {
+  repoPayload: RepoCommits[]
+  totalCommits: number
+}
+
+// 등록된 저장소 목록(및 저장소별 작성자 필터)을 기준으로 특정 날짜의 커밋을 모은다.
+// 요약 자동화와 Slack 알림 자동화가 동일한 저장소/필터 설정을 공유하므로 공통으로 뺐다.
+export async function collectRepoCommits(
+  repos: RepoSelection[],
+  date: string
+): Promise<CollectedRepoCommits> {
+  const entries = await Promise.all(
+    repos.map(async (repo) => {
+      const commits = await getCommits({
+        repoPath: repo.path,
+        range: { date, authorEmail: repo.authorEmail ?? undefined }
+      })
+      return { projectName: repo.name, commits }
+    })
+  )
+  const repoPayload = entries.filter((r) => r.commits.length > 0)
+  const totalCommits = repoPayload.reduce((sum, r) => sum + r.commits.length, 0)
+  return { repoPayload, totalCommits }
 }
