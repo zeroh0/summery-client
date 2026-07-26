@@ -53,6 +53,29 @@ function normalizeId(input: string): string {
   return `${id.slice(0, 8)}-${id.slice(8, 12)}-${id.slice(12, 16)}-${id.slice(16, 20)}-${id.slice(20)}`
 }
 
+// martian이 쓰는 remark-gfm은 "single tilde"도 취소선으로 해석해서,
+// "09:00~18:00" 같은 범위 표기가 한 줄에 두 번 나오면(~A~B~) 사이 구간이
+// 의도치 않게 취소선으로 바뀐다. 코드 블록/인라인 코드 안의 `~`는 원래도
+// 취소선으로 파싱되지 않으므로 건드리지 않고, 일반 텍스트의 단독 `~`만
+// 백슬래시로 이스케이프해 취소선 델리미터로 인식되지 않게 한다.
+function escapeLoneTildesOutsideCode(markdown: string): string {
+  let inFence = false
+  return markdown
+    .split('\n')
+    .map((line) => {
+      if (/^\s*```/.test(line)) {
+        inFence = !inFence
+        return line
+      }
+      if (inFence) return line
+      return line
+        .split(/(`[^`]*`)/)
+        .map((segment, i) => (i % 2 === 1 ? segment : segment.replace(/(?<!~)~(?!~)/g, '\\~')))
+        .join('')
+    })
+    .join('\n')
+}
+
 const MAX_TITLE_ATTEMPTS = 200
 
 async function titleExists(
@@ -130,7 +153,9 @@ export async function uploadSummaryToNotion(params: {
   // martian은 자체 번들된 구버전 @notionhq/client 타입을 기준으로 Block을 정의해서
   // table 블록 등 일부 변형에서 우리가 쓰는 최신 SDK 타입과 구조적으로 어긋난다.
   // 우리가 생성하는 마크다운은 제목/문단/목록만 쓰므로 여기서만 안전하게 캐스팅한다.
-  const blocks = markdownToBlocks(markdown) as unknown as BlockObjectRequest[]
+  const blocks = markdownToBlocks(
+    escapeLoneTildesOutsideCode(markdown)
+  ) as unknown as BlockObjectRequest[]
 
   const page = await client.pages.create({
     parent: { database_id: databaseId },
