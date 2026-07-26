@@ -29,6 +29,11 @@ jobs:
 
       - run: npm ci
 
+      - if: matrix.os == 'windows-latest'
+        name: Disable Windows Defender real-time protection
+        shell: powershell
+        run: Set-MpPreference -DisableRealtimeMonitoring $true
+
       - run: npm run ${{ matrix.build }} -- --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
