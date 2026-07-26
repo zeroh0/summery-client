@@ -282,8 +282,9 @@ function App(): React.JSX.Element {
         {automationExpanded && (
           <>
             <p className="subtitle">
-              아래 저장소 목록을 대상으로, 매일 지정한 시간에 오늘 날짜 커밋을 자동으로 요약해
-              저장합니다. 로그인 시 백그라운드로 켜져 있어야 동작합니다.
+              아래 저장소 목록을 대상으로, 매일 지정한 시간에{' '}
+              <span className="day-badge day-badge--yesterday">전날({shiftDate(today(), -1)})</span>{' '}
+              날짜 커밋을 자동으로 요약해 저장합니다. 로그인 시 백그라운드로 켜져 있어야 동작합니다.
             </p>
             <div className="row">
               <label>

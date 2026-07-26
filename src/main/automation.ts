@@ -10,8 +10,10 @@ import type { RepoCommits } from '../shared/types'
 
 let timer: NodeJS.Timeout | null = null
 
-function today(): string {
+// 자동화는 보통 아침에 실행되므로, 당일 커밋이 아니라 전날 하루치를 요약 대상으로 삼는다.
+function yesterday(): string {
   const d = new Date()
+  d.setDate(d.getDate() - 1)
   const month = String(d.getMonth() + 1).padStart(2, '0')
   const day = String(d.getDate()).padStart(2, '0')
   return `${d.getFullYear()}-${month}-${day}`
@@ -29,7 +31,7 @@ function notifyRenderers(): void {
 
 export async function runAutomation(): Promise<void> {
   const settings = await loadAppSettings()
-  const date = today()
+  const date = yesterday()
   let success = true
   let notionFailed = false
   let message: string
