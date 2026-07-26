@@ -32,6 +32,7 @@ function defaultFileName(date: string): string {
 
 function App(): React.JSX.Element {
   const [activeTab, setActiveTab] = useState<'summary' | 'slack'>('summary')
+  const [reposModalOpen, setReposModalOpen] = useState(false)
 
   const [repos, setRepos] = useState<RepoSelection[]>([])
   const [date, setDate] = useState(today())
@@ -346,6 +347,63 @@ function App(): React.JSX.Element {
         <p className="subtitle">커밋 히스토리를 Claude Code로 요약해서 마크다운으로 저장합니다.</p>
       </header>
 
+      <div className="repo-summary-bar">
+        <span className="path-display">
+          {repos.length === 0 ? '등록된 저장소 없음' : `등록된 저장소 ${repos.length}개`}
+        </span>
+        <button onClick={() => setReposModalOpen(true)}>저장소 관리</button>
+      </div>
+
+      {reposModalOpen && (
+        <div className="modal-overlay" onClick={() => setReposModalOpen(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>저장소 관리</h2>
+              <button className="modal-close" onClick={() => setReposModalOpen(false)}>
+                ✕
+              </button>
+            </div>
+            <div className="row">
+              <button onClick={handleAddRepo} disabled={busy}>
+                저장소 추가
+              </button>
+              {repos.length === 0 && <span className="path-display">선택된 저장소 없음</span>}
+            </div>
+            {repos.length > 0 && (
+              <ul className="repo-list">
+                {repos.map((r) => (
+                  <li key={r.path} className="repo-list-item repo-list-item--stacked">
+                    <div className="row">
+                      <span className="path-display">
+                        {r.name} — {r.path}
+                      </span>
+                      <button
+                        className="remove-button"
+                        onClick={() => handleRemoveRepo(r.path)}
+                        disabled={busy}
+                      >
+                        제거
+                      </button>
+                    </div>
+                    <div className="row">
+                      <label>작성자 필터</label>
+                      <input
+                        type="text"
+                        className="filename-input"
+                        placeholder="비우면 이 저장소의 git user.email 사용"
+                        value={r.authorEmail ?? ''}
+                        onChange={(e) => handleRepoAuthorEmailChange(r.path, e.target.value)}
+                        onBlur={() => handleRepoAuthorEmailBlur(r.path)}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="tabs">
         <button
           className={activeTab === 'summary' ? 'tab tab--active' : 'tab'}
@@ -535,50 +593,9 @@ function App(): React.JSX.Element {
             )}
           </section>
 
-          <section className="card">
-            <h2>1. 저장소 선택</h2>
-            <div className="row">
-              <button onClick={handleAddRepo} disabled={busy}>
-                저장소 추가
-              </button>
-              {repos.length === 0 && <span className="path-display">선택된 저장소 없음</span>}
-            </div>
-            {repos.length > 0 && (
-              <ul className="repo-list">
-                {repos.map((r) => (
-                  <li key={r.path} className="repo-list-item repo-list-item--stacked">
-                    <div className="row">
-                      <span className="path-display">
-                        {r.name} — {r.path}
-                      </span>
-                      <button
-                        className="remove-button"
-                        onClick={() => handleRemoveRepo(r.path)}
-                        disabled={busy}
-                      >
-                        제거
-                      </button>
-                    </div>
-                    <div className="row">
-                      <label>작성자 필터</label>
-                      <input
-                        type="text"
-                        className="filename-input"
-                        placeholder="비우면 이 저장소의 git user.email 사용"
-                        value={r.authorEmail ?? ''}
-                        onChange={(e) => handleRepoAuthorEmailChange(r.path, e.target.value)}
-                        onBlur={() => handleRepoAuthorEmailBlur(r.path)}
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
           {repos.length > 0 && (
             <section className="card">
-              <h2>2. 커밋 범위</h2>
+              <h2>1. 커밋 범위</h2>
               <div className="row">
                 <label>날짜</label>
                 <input
@@ -666,7 +683,7 @@ function App(): React.JSX.Element {
 
           {summary && (
             <section className="card">
-              <h2>3. 요약 미리보기 (편집 가능)</h2>
+              <h2>2. 요약 미리보기 (편집 가능)</h2>
               <textarea
                 className="summary-textarea"
                 value={summary}
@@ -677,7 +694,7 @@ function App(): React.JSX.Element {
 
           {summary && (
             <section className="card">
-              <h2>4. 저장</h2>
+              <h2>3. 저장</h2>
               <div className="row">
                 <button onClick={handleSelectOutputDir} disabled={busy}>
                   저장 폴더 선택
@@ -701,7 +718,7 @@ function App(): React.JSX.Element {
 
           {summary && (
             <section className="card">
-              <h2>5. Notion 업로드</h2>
+              <h2>4. Notion 업로드</h2>
               <div className="row">
                 <button
                   onClick={handleUploadToNotion}

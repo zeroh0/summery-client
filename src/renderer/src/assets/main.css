@@ -19,6 +19,62 @@ body {
   margin-bottom: 24px;
 }
 
+.repo-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 100;
+}
+
+.modal {
+  width: 100%;
+  max-width: 960px;
+  max-height: 80vh;
+  overflow-y: auto;
+  background-color: var(--ev-c-black-soft);
+  border: 1px solid var(--ev-c-gray-3);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.modal-header h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ev-c-text-1);
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  padding: 2px 8px;
+  font-size: 16px;
+  color: var(--ev-c-text-2);
+}
+
+.modal-close:hover {
+  background: none;
+  color: var(--ev-c-text-1);
+}
+
 .tabs {
   display: flex;
   gap: 4px;
