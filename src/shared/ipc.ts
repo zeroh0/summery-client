@@ -10,5 +10,9 @@ export const IPC = {
   settingsGet: 'settings:get',
   settingsSave: 'settings:save',
   automationRunNow: 'automation:runNow',
-  automationCompleted: 'automation:completed'
+  automationCompleted: 'automation:completed',
+  slackGetSettings: 'slack:getSettings',
+  slackSaveSettings: 'slack:saveSettings',
+  slackRunNow: 'slack:runNow',
+  slackCompleted: 'slack:completed'
 } as const

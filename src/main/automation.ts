@@ -5,19 +5,11 @@ import { generateSummary } from './claude'
 import { loadNotionSettings, uploadSummaryToNotion } from './notion'
 import { loadAppSettings, saveAppSettings } from './settings'
 import { saveMarkdownFile } from './local-save'
+import { yesterday, msUntil } from './date-utils'
 import { IPC } from '../shared/ipc'
 import type { RepoCommits } from '../shared/types'
 
 let timer: NodeJS.Timeout | null = null
-
-// 자동화는 보통 아침에 실행되므로, 당일 커밋이 아니라 전날 하루치를 요약 대상으로 삼는다.
-function yesterday(): string {
-  const d = new Date()
-  d.setDate(d.getDate() - 1)
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${month}-${day}`
-}
 
 function defaultFileName(date: string): string {
   return `commit-summary-${date}.md`
@@ -111,16 +103,6 @@ export async function runAutomation(): Promise<void> {
   }).show()
 
   notifyRenderers()
-}
-
-function msUntil(time: string): number {
-  const [hours, minutes] = time.split(':').map(Number)
-  const now = new Date()
-  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes, 0, 0)
-  if (next.getTime() <= now.getTime()) {
-    next.setDate(next.getDate() + 1)
-  }
-  return next.getTime() - now.getTime()
 }
 
 export async function rescheduleAutomation(): Promise<void> {

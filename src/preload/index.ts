@@ -11,6 +11,8 @@ import type {
   RepoSelection,
   SaveMarkdownPayload,
   SaveMarkdownResult,
+  SlackSettings,
+  SlackSettingsStatus,
   UploadToNotionPayload,
   UploadToNotionResult
 } from '../shared/types'
@@ -38,6 +40,15 @@ const api = {
     const listener = (): void => callback()
     ipcRenderer.on(IPC.automationCompleted, listener)
     return () => ipcRenderer.removeListener(IPC.automationCompleted, listener)
+  },
+  slackGetSettings: (): Promise<SlackSettingsStatus> => ipcRenderer.invoke(IPC.slackGetSettings),
+  slackSaveSettings: (payload: SlackSettings): Promise<void> =>
+    ipcRenderer.invoke(IPC.slackSaveSettings, payload),
+  slackRunNow: (): Promise<AppSettings> => ipcRenderer.invoke(IPC.slackRunNow),
+  onSlackCompleted: (callback: () => void): (() => void) => {
+    const listener = (): void => callback()
+    ipcRenderer.on(IPC.slackCompleted, listener)
+    return () => ipcRenderer.removeListener(IPC.slackCompleted, listener)
   }
 }
 

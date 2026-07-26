@@ -53,3 +53,41 @@ ${repoSections}`
 프로젝트별 커밋 목록 (diff 포함):
 ${repoSections}`
 }
+
+// 상세 요약 문서와 별개로, Slack 알림용으로 훨씬 짧고 핵심만 담은 메시지를 만든다.
+// diff/해시/코드블록 없이 Slack mrkdwn 문법으로 몇 초 안에 읽을 수 있는 분량을 요청한다.
+export function buildSlackSummaryPrompt({ date, repos, language }: GenerateSummaryPayload): string {
+  const repoSections = repos.map(formatRepo).join('\n\n')
+
+  if (language === 'en') {
+    return `You are an assistant that condenses a day's git commits across several projects into a short Slack notification message.
+Below are the git commits made on ${date}, grouped by project. Each commit includes its diff.
+
+Write a short Slack message (using Slack mrkdwn — *bold* for emphasis, "-" for bullets, no markdown headers, no code fences) that highlights only the key points a teammate would want to know at a glance.
+
+Requirements:
+- Start with one line: "*${date} Summary*"
+- Add one "*<project name>*" line per project that had commits, followed by 1-3 bullet points covering only the most important changes — skip minor or trivial commits entirely
+- Keep the whole message short enough to read in a few seconds; this is a notification, not documentation
+- Do not include commit hashes, diffs, or code blocks
+- Output the Slack message text only, with no extra commentary before/after
+
+Commits by project (with diffs):
+${repoSections}`
+  }
+
+  return `너는 여러 프로젝트의 하루 치 git 커밋을 짧은 슬랙 알림 메시지로 압축하는 어시스턴트야.
+아래는 ${date}에 발생한 git 커밋 목록이고, 프로젝트별로 묶여 있어. 각 커밋에는 diff가 포함되어 있어.
+
+표준 마크다운이 아니라 슬랙 mrkdwn 문법(강조는 *굵게*, 목록은 "-", 헤더 문법 없음, 코드블록 없음)으로, 동료가 훑어보고 바로 알 수 있는 핵심만 담은 아주 짧은 슬랙 메시지를 작성해줘.
+
+요구사항:
+- 첫 줄은 "*${date} 요약*"으로 시작해줘
+- 커밋이 있었던 프로젝트마다 "*<프로젝트 이름>*" 한 줄을 쓰고, 그 아래 정말 핵심적인 변경만 1~3개 불릿으로 적어줘. 사소하거나 자잘한 커밋은 통째로 생략해도 돼
+- 전체 메시지는 몇 초 안에 읽을 수 있을 만큼 짧게 유지해줘 — 이건 상세 문서가 아니라 알림이야
+- 커밋 해시, diff, 코드블록은 넣지 마
+- 슬랙 메시지 본문만 출력하고, 다른 설명은 하지 마
+
+프로젝트별 커밋 목록 (diff 포함):
+${repoSections}`
+}

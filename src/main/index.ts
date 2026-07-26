@@ -8,6 +8,8 @@ import { buildSummaryPrompt } from './prompt'
 import { loadNotionSettings, saveNotionSettings, uploadSummaryToNotion } from './notion'
 import { loadAppSettings, saveAppSettings } from './settings'
 import { runAutomation, rescheduleAutomation } from './automation'
+import { loadSlackSettings, saveSlackSettings } from './slack'
+import { runSlackAutomation, rescheduleSlackAutomation } from './slack-automation'
 import { saveMarkdownFile } from './local-save'
 import { IPC } from '../shared/ipc'
 import type {
@@ -19,6 +21,8 @@ import type {
   RepoSelection,
   SaveMarkdownPayload,
   SaveMarkdownResult,
+  SlackSettings,
+  SlackSettingsStatus,
   UploadToNotionPayload,
   UploadToNotionResult
 } from '../shared/types'
@@ -114,12 +118,35 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle(IPC.settingsSave, async (_event, settings: AppSettings) => {
     await saveAppSettings(settings)
-    app.setLoginItemSettings({ openAtLogin: settings.automation.enabled })
+    app.setLoginItemSettings({
+      openAtLogin: settings.automation.enabled || settings.slackAutomation.enabled
+    })
     await rescheduleAutomation()
+    await rescheduleSlackAutomation()
   })
 
   ipcMain.handle(IPC.automationRunNow, async (): Promise<AppSettings> => {
     await runAutomation()
+    return loadAppSettings()
+  })
+
+  ipcMain.handle(IPC.slackGetSettings, async (): Promise<SlackSettingsStatus> => {
+    const settings = await loadSlackSettings()
+    return { configured: Boolean(settings?.webhookUrl) }
+  })
+
+  ipcMain.handle(IPC.slackSaveSettings, async (_event, payload: SlackSettings) => {
+    // Webhook URL도 보안상 렌더러로 다시 내려주지 않으므로, 빈 값이면 기존 값을 유지한다.
+    const existing = await loadSlackSettings()
+    const webhookUrl = payload.webhookUrl || existing?.webhookUrl
+    if (!webhookUrl) {
+      throw new Error('Slack Webhook URL을 입력해주세요.')
+    }
+    await saveSlackSettings({ webhookUrl })
+  })
+
+  ipcMain.handle(IPC.slackRunNow, async (): Promise<AppSettings> => {
+    await runSlackAutomation()
     return loadAppSettings()
   })
 }
@@ -143,6 +170,10 @@ function createTray(): void {
       {
         label: '지금 자동 요약 실행',
         click: () => void runAutomation()
+      },
+      {
+        label: '지금 Slack 알림 보내기',
+        click: () => void runSlackAutomation()
       },
       { type: 'separator' },
       {
@@ -218,6 +249,7 @@ app.whenReady().then(() => {
   createWindow()
   createTray()
   void rescheduleAutomation()
+  void rescheduleSlackAutomation()
 
   app.on('activate', function () {
     // On macOS it's common to re-create a window in the app when the
