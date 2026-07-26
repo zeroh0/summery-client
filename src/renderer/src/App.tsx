@@ -453,12 +453,23 @@ function App(): React.JSX.Element {
           </div>
           {commitsByRepo && totalCommits > 0 && (
             <ul className="repo-list">
-              {repos.map((r) => (
-                <li key={r.path} className="repo-list-item">
-                  <span className="path-display">{r.name}</span>
-                  <span className="path-display">{commitsByRepo[r.path]?.length ?? 0}개</span>
-                </li>
-              ))}
+              {repos.map((r) => {
+                const count = commitsByRepo[r.path]?.length ?? 0
+                const hasCommits = count > 0
+                return (
+                  <li
+                    key={r.path}
+                    className={`repo-list-item${hasCommits ? ' repo-list-item--has-commits' : ''}`}
+                  >
+                    <span className={`path-display${hasCommits ? ' commit-count-positive' : ''}`}>
+                      {r.name}
+                    </span>
+                    <span className={`path-display${hasCommits ? ' commit-count-positive' : ''}`}>
+                      {count}개
+                    </span>
+                  </li>
+                )
+              })}
             </ul>
           )}
           {commitsByRepo && totalCommits > 0 && (

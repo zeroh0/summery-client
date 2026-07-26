@@ -81,6 +81,10 @@ body {
   word-break: break-all;
 }
 
+.commit-count-positive {
+  color: #8fd19e;
+}
+
 button {
   cursor: pointer;
   border: 1px solid transparent;
@@ -156,6 +160,10 @@ select {
   border: 1px solid var(--ev-c-gray-3);
   border-radius: 8px;
   padding: 8px 12px;
+}
+
+.repo-list-item--has-commits {
+  border-color: #8fd19e;
 }
 
 .repo-list-item .path-display {
