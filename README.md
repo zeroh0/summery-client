@@ -15,18 +15,6 @@
 - **Claude Code CLI 설치 필수**: 요약 생성은 로컬에 설치된 `claude` 명령어를 그대로 호출합니다. [Claude Code](https://claude.com/claude-code)를 먼저 설치하고, 터미널에서 `claude` 명령어가 실행되는지 확인하세요.
 - **(선택) Notion 연동**: Notion에 업로드하려면 [Notion Integration](https://www.notion.so/my-integrations)을 만들어 Integration Token을 발급받고, 요약을 저장할 데이터베이스를 그 Integration과 공유해야 합니다.
 
-## 설치
-
-[GitHub Releases](https://github.com/zeroh0/summery-client/releases)에서 최신 버전의 설치 파일을 받으세요.
-
-- **Windows**: `summery-client-{버전}-setup.exe` 실행
-- **macOS**: `summery-client-{버전}.dmg` 실행 후 Applications로 드래그
-
-> 이 앱은 아직 코드 서명이 되어 있지 않아, 브라우저로 다운로드하면 OS가 "알 수 없는 게시자"로 인식해 경고를 띄웁니다. 아래 방법으로 열어주세요.
->
-> - **macOS**: "손상된 파일이므로 열 수 없습니다"라고 뜨면 → 앱 아이콘을 **우클릭 → 열기**를 선택하고, 다시 뜨는 확인창에서도 **열기**를 누르세요. (더블클릭으로 그냥 실행하면 계속 차단됩니다.)
-> - **Windows**: 설치 시 "Windows에서 PC를 보호했습니다" 같은 SmartScreen 경고가 뜨면 → **추가 정보** 클릭 → **실행** 버튼을 누르세요.
-
 ## 사용법
 
 1. **저장소 선택**: "저장소 추가"로 로컬 git 저장소를 하나 이상 등록합니다.
@@ -59,5 +47,3 @@ $ npm run build:win
 # macOS
 $ npm run build:mac
 ```
-
-`v0.1.2`처럼 `v`로 시작하는 태그를 push하면 GitHub Actions가 Windows/macOS 빌드를 각각 만들어 GitHub Releases에 초안(draft)으로 올립니다. 초안을 열어 첨부 파일을 확인한 뒤 "Publish release"를 눌러야 공개됩니다.
