@@ -17,7 +17,7 @@ import type {
 
 // Custom APIs for renderer
 const api = {
-  selectRepo: (): Promise<RepoSelection | null> => ipcRenderer.invoke(IPC.selectRepo),
+  selectRepo: (): Promise<RepoSelection[]> => ipcRenderer.invoke(IPC.selectRepo),
   selectOutputDir: (): Promise<string | null> => ipcRenderer.invoke(IPC.selectOutputDir),
   getCommits: (repoPath: string, range: CommitRange): Promise<CommitInfo[]> =>
     ipcRenderer.invoke(IPC.getCommits, repoPath, range),

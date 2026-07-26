@@ -100,10 +100,12 @@ function App(): React.JSX.Element {
   async function handleAddRepo(): Promise<void> {
     setError(null)
     try {
-      const selection = await window.api.selectRepo()
-      if (!selection) return
-      if (repos.some((r) => r.path === selection.path)) return
-      const nextRepos = [...repos, selection]
+      const selections = await window.api.selectRepo()
+      if (selections.length === 0) return
+      const existingPaths = new Set(repos.map((r) => r.path))
+      const newRepos = selections.filter((r) => !existingPaths.has(r.path))
+      if (newRepos.length === 0) return
+      const nextRepos = [...repos, ...newRepos]
       setRepos(nextRepos)
       resetResults()
       await persistSettings({ repos: nextRepos })

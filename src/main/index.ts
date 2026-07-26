@@ -28,18 +28,26 @@ let tray: Tray | null = null
 let isQuitting = false
 
 function registerIpcHandlers(): void {
-  ipcMain.handle(IPC.selectRepo, async (): Promise<RepoSelection | null> => {
+  ipcMain.handle(IPC.selectRepo, async (): Promise<RepoSelection[]> => {
     const result = await dialog.showOpenDialog({
-      properties: ['openDirectory']
+      properties: ['openDirectory', 'multiSelections']
     })
-    if (result.canceled || result.filePaths.length === 0) return null
+    if (result.canceled || result.filePaths.length === 0) return []
 
-    const repoPath = result.filePaths[0]
-    if (!(await isGitRepo(repoPath))) {
-      throw new Error('선택한 폴더는 git 저장소가 아닙니다.')
+    // 여러 폴더를 한 번에 고를 수 있게 허용하되, git 저장소가 아닌 폴더는
+    // 전체를 막지 않고 조용히 건너뛴다.
+    const selections = await Promise.all(
+      result.filePaths.map(async (repoPath) => {
+        if (!(await isGitRepo(repoPath))) return null
+        const name = await getRepoName(repoPath)
+        return { path: repoPath, name }
+      })
+    )
+    const repos = selections.filter((r): r is RepoSelection => r !== null)
+    if (repos.length === 0) {
+      throw new Error('선택한 폴더 중 git 저장소가 없습니다.')
     }
-    const name = await getRepoName(repoPath)
-    return { path: repoPath, name }
+    return repos
   })
 
   ipcMain.handle(IPC.selectOutputDir, async (): Promise<string | null> => {
