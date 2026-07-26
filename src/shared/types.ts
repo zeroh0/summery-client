@@ -52,6 +52,7 @@ export interface UploadToNotionPayload {
   title: string
   date: string
   markdown: string
+  repoNames?: string[]
 }
 
 export interface UploadToNotionResult {

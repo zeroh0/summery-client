@@ -117,8 +117,9 @@ export async function uploadSummaryToNotion(params: {
   title: string
   date: string
   markdown: string
+  repoNames?: string[]
 }): Promise<{ url: string }> {
-  const { token, title, date, markdown } = params
+  const { token, title, date, markdown, repoNames } = params
   const databaseId = normalizeId(params.databaseId)
   const client = new Client({ auth: token })
 
@@ -137,6 +138,7 @@ export async function uploadSummaryToNotion(params: {
   const propertyEntries = Object.entries(dataSource.properties)
   const titleProperty = propertyEntries.find(([, config]) => config.type === 'title')?.[0]
   const dateProperty = propertyEntries.find(([, config]) => config.type === 'date')?.[0]
+  const repoProperty = propertyEntries.find(([, config]) => config.type === 'multi_select')?.[0]
   if (!titleProperty) {
     throw new Error('데이터베이스에 제목(title) 속성이 없습니다.')
   }
@@ -148,6 +150,10 @@ export async function uploadSummaryToNotion(params: {
   }
   if (dateProperty) {
     properties[dateProperty] = { date: { start: date } }
+  }
+  // 데이터베이스에 없는 이름을 넣으면 Notion이 새 옵션으로 자동 추가해준다.
+  if (repoProperty && repoNames && repoNames.length > 0) {
+    properties[repoProperty] = { multi_select: repoNames.map((name) => ({ name })) }
   }
 
   // martian은 자체 번들된 구버전 @notionhq/client 타입을 기준으로 Block을 정의해서

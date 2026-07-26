@@ -75,7 +75,8 @@ export async function runAutomation(): Promise<void> {
               databaseId: notionSettings.databaseId,
               title: `${date} 요약`,
               date,
-              markdown: summary
+              markdown: summary,
+              repoNames: repoPayload.map((r) => r.projectName)
             })
             notionNote = ' / Notion 업로드 완료'
           } catch (notionErr) {

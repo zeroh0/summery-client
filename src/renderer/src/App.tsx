@@ -37,6 +37,7 @@ function App(): React.JSX.Element {
 
   const [commitsByRepo, setCommitsByRepo] = useState<Record<string, CommitInfo[]> | null>(null)
   const [summary, setSummary] = useState('')
+  const [summaryRepoNames, setSummaryRepoNames] = useState<string[]>([])
   const [outputDir, setOutputDir] = useState<string | null>(null)
   const [fileName, setFileName] = useState('')
   const [authorEmail, setAuthorEmail] = useState('')
@@ -104,6 +105,7 @@ function App(): React.JSX.Element {
   function resetResults(): void {
     setCommitsByRepo(null)
     setSummary('')
+    setSummaryRepoNames([])
     setSavedPath(null)
   }
 
@@ -166,6 +168,7 @@ function App(): React.JSX.Element {
         .filter((r) => r.commits.length > 0)
       const result = await window.api.generateSummary({ date, repos: repoPayload, language })
       setSummary(result)
+      setSummaryRepoNames(repoPayload.map((r) => r.projectName))
       setFileName(defaultFileName(date))
     } catch (err) {
       setError((err as Error).message)
@@ -221,7 +224,8 @@ function App(): React.JSX.Element {
       const result = await window.api.notionUpload({
         title: `${date} 요약`,
         date,
-        markdown: summary
+        markdown: summary,
+        repoNames: summaryRepoNames
       })
       setNotionUrl(result.url)
     } catch (err) {
