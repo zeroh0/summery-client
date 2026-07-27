@@ -1,5 +1,5 @@
 import { BrowserWindow, Notification } from 'electron'
-import { collectRepoCommits } from './git'
+import { collectRepoCommits, distinctProjects } from './git'
 import { buildSummaryPrompt } from './prompt'
 import { generateSummary } from './claude'
 import { loadNotionSettings, uploadSummaryToNotion } from './notion'
@@ -35,7 +35,7 @@ export async function runAutomation(): Promise<void> {
       throw new Error('저장 폴더가 설정되어 있지 않습니다.')
     }
 
-    const { repoPayload, totalCommits } = await collectRepoCommits(settings.repos, date)
+    const { repoPayload, usedRepos, totalCommits } = await collectRepoCommits(settings.repos, date)
 
     if (totalCommits === 0) {
       message = `${date}에 커밋이 없어 요약을 생성하지 않았습니다.`
@@ -59,7 +59,8 @@ export async function runAutomation(): Promise<void> {
               title: `${date} 요약`,
               date,
               markdown: summary,
-              repoNames: repoPayload.map((r) => r.projectName)
+              repoNames: repoPayload.map((r) => r.projectName),
+              projects: distinctProjects(usedRepos)
             })
             notionNote = ' / Notion 업로드 완료'
           } catch (notionErr) {

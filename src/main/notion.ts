@@ -118,8 +118,9 @@ export async function uploadSummaryToNotion(params: {
   date: string
   markdown: string
   repoNames?: string[]
+  projects?: string[]
 }): Promise<{ url: string }> {
-  const { token, title, date, markdown, repoNames } = params
+  const { token, title, date, markdown, repoNames, projects } = params
   const databaseId = normalizeId(params.databaseId)
   const client = new Client({ auth: token })
 
@@ -139,6 +140,8 @@ export async function uploadSummaryToNotion(params: {
   const titleProperty = propertyEntries.find(([, config]) => config.type === 'title')?.[0]
   const dateProperty = propertyEntries.find(([, config]) => config.type === 'date')?.[0]
   const repoProperty = propertyEntries.find(([, config]) => config.type === 'multi_select')?.[0]
+  // 저장소 이름(다중 선택)과 겹치지 않도록, 프로젝트명은 별도 타입인 단일 선택 속성에서 찾는다.
+  const projectProperty = propertyEntries.find(([, config]) => config.type === 'select')?.[0]
   if (!titleProperty) {
     throw new Error('데이터베이스에 제목(title) 속성이 없습니다.')
   }
@@ -154,6 +157,11 @@ export async function uploadSummaryToNotion(params: {
   // 데이터베이스에 없는 이름을 넣으면 Notion이 새 옵션으로 자동 추가해준다.
   if (repoProperty && repoNames && repoNames.length > 0) {
     properties[repoProperty] = { multi_select: repoNames.map((name) => ({ name })) }
+  }
+  // 단일 선택 속성이라 값을 하나만 넣을 수 있다. 그날 커밋한 저장소들의 프로젝트 태그가
+  // 여러 개로 갈리면 " / "로 합쳐서 하나의 옵션으로 넣는다.
+  if (projectProperty && projects && projects.length > 0) {
+    properties[projectProperty] = { select: { name: projects.join(' / ') } }
   }
 
   // martian은 자체 번들된 구버전 @notionhq/client 타입을 기준으로 Block을 정의해서

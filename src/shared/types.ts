@@ -18,6 +18,8 @@ export interface RepoSelection {
   // 저장소마다 조회하고 싶은 작성자가 다를 수 있어 저장소별로 필터를 둔다.
   // 비어있으면 해당 저장소에 설정된 git user.email을 기준으로 필터링한다.
   authorEmail?: string | null
+  // 여러 저장소를 하나의 프로젝트로 묶어 Notion의 프로젝트명 속성에 채우기 위한 태그.
+  project?: string | null
 }
 
 export interface RepoCommits {
@@ -56,6 +58,7 @@ export interface UploadToNotionPayload {
   date: string
   markdown: string
   repoNames?: string[]
+  projects?: string[]
 }
 
 export interface UploadToNotionResult {

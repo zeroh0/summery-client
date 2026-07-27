@@ -118,6 +118,8 @@ export async function getCommits({ repoPath, range }: GetCommitsOptions): Promis
 
 export interface CollectedRepoCommits {
   repoPayload: RepoCommits[]
+  // 그날 커밋이 있었던 저장소의 원본 설정(프로젝트 태그 등)을 함께 돌려준다.
+  usedRepos: RepoSelection[]
   totalCommits: number
 }
 
@@ -133,10 +135,18 @@ export async function collectRepoCommits(
         repoPath: repo.path,
         range: { date, authorEmail: repo.authorEmail ?? undefined }
       })
-      return { projectName: repo.name, commits }
+      return { repo, commits }
     })
   )
-  const repoPayload = entries.filter((r) => r.commits.length > 0)
+  const used = entries.filter((e) => e.commits.length > 0)
+  const repoPayload = used.map((e) => ({ projectName: e.repo.name, commits: e.commits }))
+  const usedRepos = used.map((e) => e.repo)
   const totalCommits = repoPayload.reduce((sum, r) => sum + r.commits.length, 0)
-  return { repoPayload, totalCommits }
+  return { repoPayload, usedRepos, totalCommits }
+}
+
+// 여러 저장소가 같은 프로젝트 태그를 공유할 수 있으므로 중복 없이 뽑아낸다.
+export function distinctProjects(repos: RepoSelection[]): string[] {
+  const projects = repos.map((r) => r.project?.trim()).filter((p): p is string => Boolean(p))
+  return Array.from(new Set(projects))
 }

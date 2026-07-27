@@ -41,6 +41,7 @@ function App(): React.JSX.Element {
   const [commitsByRepo, setCommitsByRepo] = useState<Record<string, CommitInfo[]> | null>(null)
   const [summary, setSummary] = useState('')
   const [summaryRepoNames, setSummaryRepoNames] = useState<string[]>([])
+  const [summaryProjects, setSummaryProjects] = useState<string[]>([])
   const [outputDir, setOutputDir] = useState<string | null>(null)
   const [fileName, setFileName] = useState('')
 
@@ -130,6 +131,7 @@ function App(): React.JSX.Element {
     setCommitsByRepo(null)
     setSummary('')
     setSummaryRepoNames([])
+    setSummaryProjects([])
     setSavedPath(null)
   }
 
@@ -169,6 +171,18 @@ function App(): React.JSX.Element {
     await persistSettings({ repos: nextRepos })
   }
 
+  function handleRepoProjectChange(path: string, value: string): void {
+    setRepos((prev) => prev.map((r) => (r.path === path ? { ...r, project: value } : r)))
+  }
+
+  async function handleRepoProjectBlur(path: string): Promise<void> {
+    const nextRepos = repos.map((r) =>
+      r.path === path ? { ...r, project: r.project?.trim() || null } : r
+    )
+    setRepos(nextRepos)
+    await persistSettings({ repos: nextRepos })
+  }
+
   async function handleCheckCommits(): Promise<void> {
     if (repos.length === 0) return
     setError(null)
@@ -202,12 +216,21 @@ function App(): React.JSX.Element {
     setError(null)
     setLoadingSummary(true)
     try {
-      const repoPayload: RepoCommits[] = repos
-        .map((repo) => ({ projectName: repo.name, commits: commitsByRepo[repo.path] ?? [] }))
-        .filter((r) => r.commits.length > 0)
+      const usedRepos = repos.filter((repo) => (commitsByRepo[repo.path]?.length ?? 0) > 0)
+      const repoPayload: RepoCommits[] = usedRepos.map((repo) => ({
+        projectName: repo.name,
+        commits: commitsByRepo[repo.path] ?? []
+      }))
       const result = await window.api.generateSummary({ date, repos: repoPayload, language })
       setSummary(result)
       setSummaryRepoNames(repoPayload.map((r) => r.projectName))
+      setSummaryProjects(
+        Array.from(
+          new Set(
+            usedRepos.map((repo) => repo.project?.trim()).filter((p): p is string => Boolean(p))
+          )
+        )
+      )
       setFileName(defaultFileName(date))
     } catch (err) {
       setError((err as Error).message)
@@ -264,7 +287,8 @@ function App(): React.JSX.Element {
         title: `${date} 요약`,
         date,
         markdown: summary,
-        repoNames: summaryRepoNames
+        repoNames: summaryRepoNames,
+        projects: summaryProjects
       })
       setNotionUrl(result.url)
     } catch (err) {
@@ -394,6 +418,17 @@ function App(): React.JSX.Element {
                         value={r.authorEmail ?? ''}
                         onChange={(e) => handleRepoAuthorEmailChange(r.path, e.target.value)}
                         onBlur={() => handleRepoAuthorEmailBlur(r.path)}
+                      />
+                    </div>
+                    <div className="row">
+                      <label>프로젝트</label>
+                      <input
+                        type="text"
+                        className="filename-input"
+                        placeholder="여러 저장소를 하나의 프로젝트로 묶을 때 입력 (선택)"
+                        value={r.project ?? ''}
+                        onChange={(e) => handleRepoProjectChange(r.path, e.target.value)}
+                        onBlur={() => handleRepoProjectBlur(r.path)}
                       />
                     </div>
                   </li>
