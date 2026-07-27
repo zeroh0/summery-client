@@ -176,6 +176,10 @@ export async function uploadSummaryToNotion(params: {
     })
   }
 
+  // pages.create는 is_locked를 지원하지 않아, 콘텐츠를 다 채운 뒤 별도로 잠근다.
+  // 먼저 잠그면 이후 append 호출이 막힐 수 있어 반드시 마지막에 실행해야 한다.
+  await client.pages.update({ page_id: page.id, is_locked: true })
+
   const url = 'url' in page ? page.url : `https://notion.so/${page.id.replace(/-/g, '')}`
   return { url }
 }
