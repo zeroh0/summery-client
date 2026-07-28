@@ -350,7 +350,8 @@ function App(): React.JSX.Element {
         date,
         markdown: summary,
         repoNames: summaryRepoNames,
-        projects: summaryProjects
+        projects: summaryProjects,
+        kind: 'daily'
       })
       setNotionUrl(result.url)
     } catch (err) {
@@ -466,7 +467,8 @@ function App(): React.JSX.Element {
         // Notion date 속성은 "다음 달 1일"로 넣어서, 그 달이 끝난 뒤 정리됐다는 의미가
         // 드러나게 한다 (2024-08 정리 → 2024-09-01).
         date: `${shiftMonth(monthlyMonth, 1)}-01`,
-        markdown: monthlySummary
+        markdown: monthlySummary,
+        kind: 'monthly'
       })
       setMonthlyNotionUrl(result.url)
     } catch (err) {

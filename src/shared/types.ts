@@ -59,6 +59,7 @@ export interface UploadToNotionPayload {
   markdown: string
   repoNames?: string[]
   projects?: string[]
+  kind?: 'daily' | 'monthly'
 }
 
 export interface UploadToNotionResult {

@@ -60,7 +60,8 @@ export async function runAutomation(): Promise<void> {
               date,
               markdown: summary,
               repoNames: repoPayload.map((r) => r.projectName),
-              projects: distinctProjects(usedRepos)
+              projects: distinctProjects(usedRepos),
+              kind: 'daily'
             })
             notionNote = ' / Notion 업로드 완료'
           } catch (notionErr) {

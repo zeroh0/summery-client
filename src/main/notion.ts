@@ -119,8 +119,9 @@ export async function uploadSummaryToNotion(params: {
   markdown: string
   repoNames?: string[]
   projects?: string[]
+  kind?: 'daily' | 'monthly'
 }): Promise<{ url: string }> {
-  const { token, title, date, markdown, repoNames, projects } = params
+  const { token, title, date, markdown, repoNames, projects, kind } = params
   const databaseId = normalizeId(params.databaseId)
   const client = new Client({ auth: token })
 
@@ -140,8 +141,14 @@ export async function uploadSummaryToNotion(params: {
   const titleProperty = propertyEntries.find(([, config]) => config.type === 'title')?.[0]
   const dateProperty = propertyEntries.find(([, config]) => config.type === 'date')?.[0]
   const repoProperty = propertyEntries.find(([, config]) => config.type === 'multi_select')?.[0]
-  // 저장소 이름(다중 선택)과 겹치지 않도록, 프로젝트명은 별도 타입인 단일 선택 속성에서 찾는다.
-  const projectProperty = propertyEntries.find(([, config]) => config.type === 'select')?.[0]
+  // 프로젝트명(단일 선택)과 일일/월간 구분(역시 단일 선택)이 같은 타입이라 타입만으로는
+  // 구분이 안 된다. 구분 속성은 이름으로 먼저 찾고, 프로젝트명은 그 이름에 해당하지 않는
+  // select 속성 중에서 찾아 서로 겹치지 않게 한다.
+  const selectProperties = propertyEntries.filter(([, config]) => config.type === 'select')
+  const kindProperty = selectProperties.find(([name]) =>
+    /구분|유형|타입|category|type/i.test(name)
+  )?.[0]
+  const projectProperty = selectProperties.find(([name]) => name !== kindProperty)?.[0]
   if (!titleProperty) {
     throw new Error('데이터베이스에 제목(title) 속성이 없습니다.')
   }
@@ -162,6 +169,9 @@ export async function uploadSummaryToNotion(params: {
   // 여러 개로 갈리면 " / "로 합쳐서 하나의 옵션으로 넣는다.
   if (projectProperty && projects && projects.length > 0) {
     properties[projectProperty] = { select: { name: projects.join(' / ') } }
+  }
+  if (kindProperty && kind) {
+    properties[kindProperty] = { select: { name: kind === 'daily' ? '일일' : '월간' } }
   }
 
   // martian은 자체 번들된 구버전 @notionhq/client 타입을 기준으로 Block을 정의해서
