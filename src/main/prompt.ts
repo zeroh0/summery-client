@@ -1,4 +1,5 @@
 import type { CommitInfo, GenerateSummaryPayload, RepoCommits } from '../shared/types'
+import type { DailySummaryFile } from './monthly'
 
 function formatCommits(commits: CommitInfo[]): string {
   return commits
@@ -90,4 +91,58 @@ ${repoSections}`
 
 프로젝트별 커밋 목록 (diff 포함):
 ${repoSections}`
+}
+
+function formatDailySummary(daily: DailySummaryFile): string {
+  return `--- ${daily.date} ---\n${daily.content}`
+}
+
+// 그날그날의 상세 요약(diff 포함)을 이미 다 만들어 두었으므로, 월간 정리는 커밋을 다시
+// 훑지 않고 이 일일 요약 문서들만 재료로 삼아 한 달을 관통하는 흐름을 정리한다.
+export function buildMonthlySummaryPrompt({
+  month,
+  dailySummaries,
+  language
+}: {
+  month: string
+  dailySummaries: DailySummaryFile[]
+  language: 'ko' | 'en'
+}): string {
+  const dailySections = dailySummaries.map(formatDailySummary).join('\n\n')
+
+  if (language === 'en') {
+    return `You are an assistant that consolidates a month's worth of daily work-summary documents into one monthly digest.
+Below are the daily summaries written during ${month}, each already a detailed record of that day's commits. Synthesize them into a higher-level monthly overview.
+
+This document is meant to be read much later, as a record of what this month's work was about — the reader will have forgotten the day-to-day details, so focus on the throughline: what shipped, what changed direction, what took the most effort, and why.
+
+Requirements:
+- Start with the title "# ${month} Monthly Summary"
+- Add one "## <project name>" section per project that appears across the daily summaries, in the order they first appear
+- Within each project's section, don't just concatenate the daily entries — group and consolidate related work across days into themes (e.g. "authentication rework", "onboarding flow"), describing what problem it addressed, what was ultimately delivered, and how it evolved over the month if relevant
+- Skip minor, repetitive, or purely mechanical entries (formatting, small fixes) unless they matter to the bigger picture
+- Do not include commit hashes or code blocks — this is a higher-level digest, not a line-by-line record
+- Write natural, detailed sentences that let someone who remembers nothing about this month reconstruct what happened and why
+- Output markdown only, with no extra commentary before/after, and don't wrap the entire response itself in a code fence
+
+Daily summaries for the month:
+${dailySections}`
+  }
+
+  return `너는 한 달치 일일 작업 요약 문서들을 하나의 월간 정리 문서로 압축하는 어시스턴트야.
+아래는 ${month} 동안 작성된 일일 요약들이고, 각각 그날 커밋에 대한 자세한 기록이야. 이걸 재료로 삼아 한 달을 관통하는 흐름을 정리해줘.
+
+이 문서는 나중에, 시간이 한참 지난 뒤에 "이번 달엔 뭘 했더라"를 떠올리기 위해 읽는 걸 전제로 써야 해. 하루하루의 세부 내용은 다 잊어버린 상태일 테니, 한 달 전체를 관통하는 흐름 — 무엇을 완성했는지, 방향이 어떻게 바뀌었는지, 가장 공을 많이 들인 게 뭔지, 왜 그랬는지 — 위주로 써줘.
+
+요구사항:
+- 최상단에 "# ${month} 월간 정리" 제목을 넣어줘
+- 일일 요약들에 등장하는 프로젝트마다 "## <프로젝트 이름>" 섹션을 처음 등장한 순서대로 하나씩 만들어줘
+- 각 프로젝트 섹션 안에서는 일일 항목을 그냥 이어 붙이지 말고, 여러 날에 걸친 관련 작업들을 주제 단위로 묶어서 정리해줘(예: "인증 로직 개편", "온보딩 플로우 개선"). 어떤 문제를 해결하려 했는지, 결과적으로 무엇이 만들어졌는지, 한 달 동안 어떻게 방향이 바뀌었는지(해당되면)를 서술해줘
+- 사소하거나 반복적이거나 기계적인 항목(포맷팅, 자잘한 수정)은 큰 그림에 영향이 없으면 생략해도 돼
+- 커밋 해시나 코드 블록은 넣지 마 — 이건 라인 단위 기록이 아니라 더 상위 레벨의 정리 문서야
+- 이 한 달을 전혀 기억 못 하는 사람도 무슨 일이 있었고 왜 그랬는지 재구성할 수 있을 만큼 맥락을 담아 자연스러운 문장으로 써줘
+- 마크다운 본문만 출력하고, 다른 설명 없이, 응답 전체를 코드블록으로 감싸지는 마
+
+이번 달 일일 요약들:
+${dailySections}`
 }

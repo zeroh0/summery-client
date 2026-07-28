@@ -5,6 +5,7 @@ import type {
   AppSettings,
   CommitInfo,
   CommitRange,
+  GenerateMonthlySummaryPayload,
   GenerateSummaryPayload,
   NotionSettings,
   NotionSettingsStatus,
@@ -49,6 +50,14 @@ const api = {
     const listener = (): void => callback()
     ipcRenderer.on(IPC.slackCompleted, listener)
     return () => ipcRenderer.removeListener(IPC.slackCompleted, listener)
+  },
+  generateMonthlySummary: (payload: GenerateMonthlySummaryPayload): Promise<string> =>
+    ipcRenderer.invoke(IPC.generateMonthlySummary, payload),
+  monthlyRunNow: (): Promise<AppSettings> => ipcRenderer.invoke(IPC.monthlyRunNow),
+  onMonthlyCompleted: (callback: () => void): (() => void) => {
+    const listener = (): void => callback()
+    ipcRenderer.on(IPC.monthlyCompleted, listener)
+    return () => ipcRenderer.removeListener(IPC.monthlyCompleted, listener)
   }
 }
 

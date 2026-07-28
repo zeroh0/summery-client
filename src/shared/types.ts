@@ -90,6 +90,18 @@ export interface SlackAutomationSettings {
   time: string
 }
 
+export interface GenerateMonthlySummaryPayload {
+  // "YYYY-MM" 형식
+  month: string
+  language: 'ko' | 'en'
+}
+
+export interface MonthlyAutomationSettings {
+  enabled: boolean
+  // 매월 1일에 이 시간으로 지난달 정리를 생성한다.
+  time: string
+}
+
 export interface AppSettings {
   repos: RepoSelection[]
   outputDir: string | null
@@ -99,4 +111,7 @@ export interface AppSettings {
   // 기존 자동화(요약 생성/저장/Notion 업로드)와는 독립적인 시간에 실행된다.
   slackAutomation: SlackAutomationSettings
   slackLastRun: AutomationLastRun | null
+  // 일일 자동화와는 별개로, 매월 1일에 지난달치 요약 파일들을 모아 월간 정리를 생성한다.
+  monthlyAutomation: MonthlyAutomationSettings
+  monthlyLastRun: AutomationLastRun | null
 }

@@ -16,3 +16,22 @@ export function msUntil(time: string): number {
   }
   return next.getTime() - now.getTime()
 }
+
+// 월간 정리는 매월 1일에 실행되어 지난달치를 정리 대상으로 삼는다.
+export function previousMonth(): string {
+  const d = new Date()
+  d.setDate(1) // 말일 기준 월 계산 시 다음 달로 넘어가 버리는 것을 방지
+  d.setMonth(d.getMonth() - 1)
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  return `${d.getFullYear()}-${month}`
+}
+
+export function msUntilNextMonthStart(time: string): number {
+  const [hours, minutes] = time.split(':').map(Number)
+  const now = new Date()
+  let next = new Date(now.getFullYear(), now.getMonth(), 1, hours, minutes, 0, 0)
+  if (next.getTime() <= now.getTime()) {
+    next = new Date(now.getFullYear(), now.getMonth() + 1, 1, hours, minutes, 0, 0)
+  }
+  return next.getTime() - now.getTime()
+}

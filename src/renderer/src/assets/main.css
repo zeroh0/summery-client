@@ -103,6 +103,48 @@ body {
   border-bottom-color: #8fd19e;
 }
 
+.mode-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  margin-bottom: 16px;
+  background-color: var(--ev-c-black-mute);
+  border: 1px solid var(--ev-c-gray-3);
+  border-radius: 999px;
+}
+
+.mode-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ev-c-text-2);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.mode-option:hover {
+  color: var(--ev-c-text-1);
+}
+
+.mode-option:has(input:checked) {
+  background-color: #8fd19e;
+  color: #123018;
+}
+
+.mode-option input[type='radio'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .app-header h1 {
   font-size: 24px;
   font-weight: 700;
@@ -113,6 +155,30 @@ body {
   color: var(--ev-c-text-2);
   font-size: 14px;
   margin-top: 4px;
+}
+
+.subtitle--gap {
+  margin-bottom: 10px;
+}
+
+.subtitle strong {
+  color: var(--ev-c-text-1);
+  font-weight: 600;
+}
+
+.subtitle code {
+  background-color: var(--ev-c-black-mute);
+  border: 1px solid var(--ev-c-gray-3);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 12px;
+  font-family:
+    ui-monospace,
+    SFMono-Regular,
+    SF Mono,
+    Menlo,
+    Consolas,
+    monospace;
 }
 
 .card {
@@ -204,6 +270,7 @@ button:disabled {
 }
 
 input[type='date'],
+input[type='month'],
 input[type='text'],
 input[type='time'],
 input[type='password'],

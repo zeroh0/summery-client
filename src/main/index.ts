@@ -4,17 +4,20 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { getCommits, getRepoName, isGitRepo } from './git'
 import { generateSummary } from './claude'
-import { buildSummaryPrompt } from './prompt'
+import { buildSummaryPrompt, buildMonthlySummaryPrompt } from './prompt'
 import { loadNotionSettings, saveNotionSettings, uploadSummaryToNotion } from './notion'
 import { loadAppSettings, saveAppSettings } from './settings'
 import { runAutomation, rescheduleAutomation } from './automation'
 import { loadSlackSettings, saveSlackSettings } from './slack'
 import { runSlackAutomation, rescheduleSlackAutomation } from './slack-automation'
+import { runMonthlyAutomation, rescheduleMonthlyAutomation } from './monthly-automation'
+import { readDailySummariesForMonth } from './monthly'
 import { saveMarkdownFile } from './local-save'
 import { IPC } from '../shared/ipc'
 import type {
   AppSettings,
   CommitRange,
+  GenerateMonthlySummaryPayload,
   GenerateSummaryPayload,
   NotionSettings,
   NotionSettingsStatus,
@@ -119,10 +122,14 @@ function registerIpcHandlers(): void {
   ipcMain.handle(IPC.settingsSave, async (_event, settings: AppSettings) => {
     await saveAppSettings(settings)
     app.setLoginItemSettings({
-      openAtLogin: settings.automation.enabled || settings.slackAutomation.enabled
+      openAtLogin:
+        settings.automation.enabled ||
+        settings.slackAutomation.enabled ||
+        settings.monthlyAutomation.enabled
     })
     await rescheduleAutomation()
     await rescheduleSlackAutomation()
+    await rescheduleMonthlyAutomation()
   })
 
   ipcMain.handle(IPC.automationRunNow, async (): Promise<AppSettings> => {
@@ -147,6 +154,31 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle(IPC.slackRunNow, async (): Promise<AppSettings> => {
     await runSlackAutomation()
+    return loadAppSettings()
+  })
+
+  ipcMain.handle(
+    IPC.generateMonthlySummary,
+    async (_event, payload: GenerateMonthlySummaryPayload): Promise<string> => {
+      const settings = await loadAppSettings()
+      if (!settings.outputDir) {
+        throw new Error('저장 폴더가 설정되어 있지 않습니다. "자동화" 섹션에서 먼저 지정해주세요.')
+      }
+      const dailySummaries = await readDailySummariesForMonth(settings.outputDir, payload.month)
+      if (dailySummaries.length === 0) {
+        throw new Error(`${payload.month}에 저장된 일일 요약이 없습니다.`)
+      }
+      const prompt = buildMonthlySummaryPrompt({
+        month: payload.month,
+        dailySummaries,
+        language: payload.language
+      })
+      return generateSummary(prompt)
+    }
+  )
+
+  ipcMain.handle(IPC.monthlyRunNow, async (): Promise<AppSettings> => {
+    await runMonthlyAutomation()
     return loadAppSettings()
   })
 }
@@ -174,6 +206,10 @@ function createTray(): void {
       {
         label: '지금 Slack 알림 보내기',
         click: () => void runSlackAutomation()
+      },
+      {
+        label: '지금 월간 정리 실행',
+        click: () => void runMonthlyAutomation()
       },
       { type: 'separator' },
       {
@@ -250,6 +286,7 @@ app.whenReady().then(() => {
   createTray()
   void rescheduleAutomation()
   void rescheduleSlackAutomation()
+  void rescheduleMonthlyAutomation()
 
   app.on('activate', function () {
     // On macOS it's common to re-create a window in the app when the

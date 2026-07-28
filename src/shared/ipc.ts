@@ -14,5 +14,8 @@ export const IPC = {
   slackGetSettings: 'slack:getSettings',
   slackSaveSettings: 'slack:saveSettings',
   slackRunNow: 'slack:runNow',
-  slackCompleted: 'slack:completed'
+  slackCompleted: 'slack:completed',
+  generateMonthlySummary: 'monthly:generateSummary',
+  monthlyRunNow: 'monthly:runNow',
+  monthlyCompleted: 'monthly:completed'
 } as const

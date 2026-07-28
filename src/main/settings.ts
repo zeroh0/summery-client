@@ -10,7 +10,9 @@ const DEFAULT_SETTINGS: AppSettings = {
   automation: { enabled: false, time: '09:00', uploadToNotion: false },
   lastRun: null,
   slackAutomation: { enabled: false, time: '09:00' },
-  slackLastRun: null
+  slackLastRun: null,
+  monthlyAutomation: { enabled: false, time: '09:00' },
+  monthlyLastRun: null
 }
 
 function settingsPath(): string {
@@ -25,7 +27,8 @@ export async function loadAppSettings(): Promise<AppSettings> {
       ...DEFAULT_SETTINGS,
       ...stored,
       automation: { ...DEFAULT_SETTINGS.automation, ...stored.automation },
-      slackAutomation: { ...DEFAULT_SETTINGS.slackAutomation, ...stored.slackAutomation }
+      slackAutomation: { ...DEFAULT_SETTINGS.slackAutomation, ...stored.slackAutomation },
+      monthlyAutomation: { ...DEFAULT_SETTINGS.monthlyAutomation, ...stored.monthlyAutomation }
     }
   } catch {
     return DEFAULT_SETTINGS
