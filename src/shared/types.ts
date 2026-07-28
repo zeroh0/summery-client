@@ -96,6 +96,18 @@ export interface GenerateMonthlySummaryPayload {
   language: 'ko' | 'en'
 }
 
+export interface ListMonthlyFilesPayload {
+  // "YYYY-MM" 형식
+  month: string
+}
+
+export interface MonthlyFileScan {
+  // 정리 대상으로 포함되는 날짜 (YYYY-MM-DD)
+  included: string[]
+  // 같은 달 파일로 보이지만 이름이 정확히 일치하지 않아 제외되는 파일명(확장자 제외)
+  excluded: string[]
+}
+
 export interface MonthlyAutomationSettings {
   enabled: boolean
   // 매월 1일에 이 시간으로 지난달 정리를 생성한다.

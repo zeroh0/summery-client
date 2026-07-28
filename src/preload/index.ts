@@ -7,6 +7,8 @@ import type {
   CommitRange,
   GenerateMonthlySummaryPayload,
   GenerateSummaryPayload,
+  ListMonthlyFilesPayload,
+  MonthlyFileScan,
   NotionSettings,
   NotionSettingsStatus,
   RepoSelection,
@@ -53,6 +55,8 @@ const api = {
   },
   generateMonthlySummary: (payload: GenerateMonthlySummaryPayload): Promise<string> =>
     ipcRenderer.invoke(IPC.generateMonthlySummary, payload),
+  listMonthlyFiles: (payload: ListMonthlyFilesPayload): Promise<MonthlyFileScan> =>
+    ipcRenderer.invoke(IPC.listMonthlyFiles, payload),
   monthlyRunNow: (): Promise<AppSettings> => ipcRenderer.invoke(IPC.monthlyRunNow),
   onMonthlyCompleted: (callback: () => void): (() => void) => {
     const listener = (): void => callback()

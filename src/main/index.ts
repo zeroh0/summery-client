@@ -11,7 +11,7 @@ import { runAutomation, rescheduleAutomation } from './automation'
 import { loadSlackSettings, saveSlackSettings } from './slack'
 import { runSlackAutomation, rescheduleSlackAutomation } from './slack-automation'
 import { runMonthlyAutomation, rescheduleMonthlyAutomation } from './monthly-automation'
-import { readDailySummariesForMonth } from './monthly'
+import { readDailySummariesForMonth, scanMonthlyDailyFiles } from './monthly'
 import { saveMarkdownFile } from './local-save'
 import { IPC } from '../shared/ipc'
 import type {
@@ -19,6 +19,8 @@ import type {
   CommitRange,
   GenerateMonthlySummaryPayload,
   GenerateSummaryPayload,
+  ListMonthlyFilesPayload,
+  MonthlyFileScan,
   NotionSettings,
   NotionSettingsStatus,
   RepoSelection,
@@ -181,6 +183,15 @@ function registerIpcHandlers(): void {
     await runMonthlyAutomation()
     return loadAppSettings()
   })
+
+  ipcMain.handle(
+    IPC.listMonthlyFiles,
+    async (_event, payload: ListMonthlyFilesPayload): Promise<MonthlyFileScan> => {
+      const settings = await loadAppSettings()
+      if (!settings.outputDir) return { included: [], excluded: [] }
+      return scanMonthlyDailyFiles(settings.outputDir, payload.month)
+    }
+  )
 }
 
 function createTray(): void {

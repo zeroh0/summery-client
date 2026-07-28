@@ -96,6 +96,8 @@ function App(): React.JSX.Element {
   const [slackRunningNow, setSlackRunningNow] = useState(false)
 
   const [monthlyMonth, setMonthlyMonth] = useState(currentMonth())
+  const [monthlyFileDates, setMonthlyFileDates] = useState<string[]>([])
+  const [monthlyExcludedFiles, setMonthlyExcludedFiles] = useState<string[]>([])
   const [monthlySummary, setMonthlySummary] = useState('')
   const [monthlyFileName, setMonthlyFileName] = useState('')
   const [monthlyLoading, setMonthlyLoading] = useState(false)
@@ -146,6 +148,21 @@ function App(): React.JSX.Element {
       unsubscribeMonthly()
     }
   }, [])
+
+  // 정리를 생성하기 전에 그달 대상 파일이 뭔지 먼저 보여주기 위해, 월/폴더가 바뀔 때마다
+  // 가볍게(내용은 안 읽고 파일명만) 미리 조회해둔다.
+  useEffect(() => {
+    let cancelled = false
+    // 대상 폴더가 없으면 메인 프로세스가 빈 배열을 돌려준다.
+    window.api.listMonthlyFiles({ month: monthlyMonth }).then((scan) => {
+      if (cancelled) return
+      setMonthlyFileDates(scan.included)
+      setMonthlyExcludedFiles(scan.excluded)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [monthlyMonth, outputDir])
 
   async function persistSettings(
     overrides: Partial<
@@ -747,10 +764,33 @@ function App(): React.JSX.Element {
                     +1개월
                   </button>
                 </div>
+                {outputDir && (
+                  <div className="row">
+                    {monthlyFileDates.length > 0 ? (
+                      monthlyFileDates.map((d) => (
+                        <span key={d} className="day-badge">
+                          {d}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="path-display">이 달에 저장된 일일 요약이 없습니다.</span>
+                    )}
+                  </div>
+                )}
+                {outputDir && monthlyExcludedFiles.length > 0 && (
+                  <div className="row">
+                    <label>제외됨</label>
+                    {monthlyExcludedFiles.map((name) => (
+                      <span key={name} className="day-badge day-badge--excluded">
+                        {name}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 <div className="row">
                   <button
                     onClick={handleGenerateMonthlySummary}
-                    disabled={monthlyLoading || !outputDir}
+                    disabled={monthlyLoading || !outputDir || monthlyFileDates.length === 0}
                   >
                     {monthlyLoading ? 'Claude로 정리 생성 중...' : '월간 정리 생성'}
                   </button>

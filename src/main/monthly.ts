@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'fs/promises'
 import { join } from 'path'
+import type { MonthlyFileScan } from '../shared/types'
 
 export interface DailySummaryFile {
   date: string
@@ -7,31 +8,51 @@ export interface DailySummaryFile {
 }
 
 const DAILY_FILE_PATTERN = /^commit-summary-(\d{4}-\d{2}-\d{2})\.md$/
+// 정확히 일치하진 않지만 같은 날짜의 일일 요약으로 보이는 파일(예: 이름 충돌로 자동으로
+// "(1)"이 붙은 재저장분)을 찾기 위한 느슨한 패턴.
+const DAILY_FILE_LOOSE_PATTERN = /^commit-summary-(\d{4}-\d{2}-\d{2}).*\.md$/
 
-// 일일 자동화/수동 저장이 항상 "commit-summary-YYYY-MM-DD.md" 형식으로 저장하므로,
-// 그 형식을 그대로 매칭해 해당 월의 일일 요약 파일들만 모은다.
-export async function readDailySummariesForMonth(
+// 정리를 실제로 생성하기 전에 어떤 파일이 포함/제외되는지 미리 보여주는 용도로 쓴다.
+export async function scanMonthlyDailyFiles(
   outputDir: string,
   month: string
-): Promise<DailySummaryFile[]> {
+): Promise<MonthlyFileScan> {
   let fileNames: string[]
   try {
     fileNames = await readdir(outputDir)
   } catch {
-    return []
+    return { included: [], excluded: [] }
   }
 
-  const matches = fileNames
-    .map((name) => ({ name, match: name.match(DAILY_FILE_PATTERN) }))
-    .filter((f): f is { name: string; match: RegExpMatchArray } => f.match !== null)
-    .map((f) => ({ name: f.name, date: f.match[1] }))
-    .filter((f) => f.date.startsWith(month))
-    .sort((a, b) => a.date.localeCompare(b.date))
+  const included: string[] = []
+  const excluded: string[] = []
 
+  for (const name of fileNames) {
+    const exact = name.match(DAILY_FILE_PATTERN)
+    if (exact && exact[1].startsWith(month)) {
+      included.push(exact[1])
+      continue
+    }
+    const loose = name.match(DAILY_FILE_LOOSE_PATTERN)
+    if (loose && loose[1].startsWith(month)) {
+      excluded.push(name.replace(/\.md$/, ''))
+    }
+  }
+
+  included.sort((a, b) => a.localeCompare(b))
+  excluded.sort((a, b) => a.localeCompare(b))
+  return { included, excluded }
+}
+
+export async function readDailySummariesForMonth(
+  outputDir: string,
+  month: string
+): Promise<DailySummaryFile[]> {
+  const { included } = await scanMonthlyDailyFiles(outputDir, month)
   return Promise.all(
-    matches.map(async (f) => ({
-      date: f.date,
-      content: await readFile(join(outputDir, f.name), 'utf-8')
+    included.map(async (date) => ({
+      date,
+      content: await readFile(join(outputDir, `commit-summary-${date}.md`), 'utf-8')
     }))
   )
 }

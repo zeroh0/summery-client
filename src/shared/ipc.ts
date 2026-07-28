@@ -16,6 +16,7 @@ export const IPC = {
   slackRunNow: 'slack:runNow',
   slackCompleted: 'slack:completed',
   generateMonthlySummary: 'monthly:generateSummary',
+  listMonthlyFiles: 'monthly:listFiles',
   monthlyRunNow: 'monthly:runNow',
   monthlyCompleted: 'monthly:completed'
 } as const

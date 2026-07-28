@@ -241,12 +241,22 @@ body {
   font-weight: 600;
   border-radius: 999px;
   padding: 2px 10px;
+  color: var(--ev-c-text-2);
+  background-color: var(--ev-c-black-mute);
+  border: 1px solid var(--ev-c-gray-3);
 }
 
 .day-badge--yesterday {
   color: #8fd19e;
   background-color: #1f3a28;
   border: 1px solid #8fd19e;
+}
+
+.day-badge--excluded {
+  color: #d98a8a;
+  background-color: #3a1f1f;
+  border: 1px solid #d98a8a;
+  text-decoration: line-through;
 }
 
 button {
