@@ -35,3 +35,20 @@ export function msUntilNextMonthStart(time: string): number {
   }
   return next.getTime() - now.getTime()
 }
+
+// 기간 지정 일괄 생성 시, start~end(둘 다 포함) 사이의 날짜를 하루 단위로 나열한다.
+export function enumerateDates(start: string, end: string): string[] {
+  const [sy, sm, sd] = start.split('-').map(Number)
+  const [ey, em, ed] = end.split('-').map(Number)
+  const cursor = new Date(sy, sm - 1, sd)
+  const last = new Date(ey, em - 1, ed)
+
+  const dates: string[] = []
+  while (cursor.getTime() <= last.getTime()) {
+    const month = String(cursor.getMonth() + 1).padStart(2, '0')
+    const day = String(cursor.getDate()).padStart(2, '0')
+    dates.push(`${cursor.getFullYear()}-${month}-${day}`)
+    cursor.setDate(cursor.getDate() + 1)
+  }
+  return dates
+}

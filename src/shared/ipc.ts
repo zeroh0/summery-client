@@ -18,5 +18,7 @@ export const IPC = {
   generateMonthlySummary: 'monthly:generateSummary',
   listMonthlyFiles: 'monthly:listFiles',
   monthlyRunNow: 'monthly:runNow',
-  monthlyCompleted: 'monthly:completed'
+  monthlyCompleted: 'monthly:completed',
+  generateDailyRange: 'batch:generateDailyRange',
+  batchDailyProgress: 'batch:dailyProgress'
 } as const

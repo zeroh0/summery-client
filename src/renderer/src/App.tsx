@@ -3,6 +3,8 @@ import type {
   AppSettings,
   AutomationLastRun,
   AutomationSettings,
+  BatchDailyProgress,
+  BatchDailyResult,
   CommitInfo,
   MonthlyAutomationSettings,
   RepoCommits,
@@ -84,6 +86,14 @@ function App(): React.JSX.Element {
   const [runningNow, setRunningNow] = useState(false)
   const [automationExpanded, setAutomationExpanded] = useState(false)
 
+  const [batchExpanded, setBatchExpanded] = useState(false)
+  const [batchStartDate, setBatchStartDate] = useState(today())
+  const [batchEndDate, setBatchEndDate] = useState(today())
+  const [batchRunning, setBatchRunning] = useState(false)
+  const [batchProgress, setBatchProgress] = useState<BatchDailyProgress | null>(null)
+  const [batchResult, setBatchResult] = useState<BatchDailyResult | null>(null)
+  const [batchError, setBatchError] = useState<string | null>(null)
+
   const [slackConfigured, setSlackConfigured] = useState(false)
   const [slackWebhookUrl, setSlackWebhookUrl] = useState('')
   const [slackSavingSettings, setSlackSavingSettings] = useState(false)
@@ -142,10 +152,14 @@ function App(): React.JSX.Element {
     const unsubscribeMonthly = window.api.onMonthlyCompleted(() => {
       window.api.settingsGet().then((settings) => setMonthlyLastRun(settings.monthlyLastRun))
     })
+    const unsubscribeBatch = window.api.onBatchDailyProgress((progress) => {
+      setBatchProgress(progress)
+    })
     return () => {
       unsubscribeAutomation()
       unsubscribeSlack()
       unsubscribeMonthly()
+      unsubscribeBatch()
     }
   }, [])
 
@@ -386,6 +400,24 @@ function App(): React.JSX.Element {
       setLastRun(settings.lastRun)
     } finally {
       setRunningNow(false)
+    }
+  }
+
+  async function handleGenerateDailyRange(): Promise<void> {
+    setBatchError(null)
+    setBatchResult(null)
+    setBatchProgress(null)
+    setBatchRunning(true)
+    try {
+      const result = await window.api.generateDailyRange({
+        startDate: batchStartDate,
+        endDate: batchEndDate
+      })
+      setBatchResult(result)
+    } catch (err) {
+      setBatchError((err as Error).message)
+    } finally {
+      setBatchRunning(false)
     }
   }
 
@@ -967,6 +999,71 @@ function App(): React.JSX.Element {
                       <div className={lastRun.success ? 'success-banner' : 'error-banner'}>
                         마지막 실행: {new Date(lastRun.ranAt).toLocaleString('ko-KR')} —{' '}
                         {lastRun.message}
+                      </div>
+                    )}
+                  </>
+                )}
+              </section>
+
+              <section className="card">
+                <button
+                  className="collapsible-header"
+                  onClick={() => setBatchExpanded((prev) => !prev)}
+                >
+                  <span>{batchExpanded ? '▾' : '▸'} 기간 지정 일괄 생성</span>
+                </button>
+                {batchExpanded && (
+                  <>
+                    <p className="subtitle">
+                      지정한 기간의 날짜를 하루씩 훑어서,{' '}
+                      <strong>이미 파일이 있는 날짜는 건너뛰고</strong> 커밋이 있는 날만 일일 요약을
+                      새로 생성해 저장합니다.{' '}
+                      {notionConfigured &&
+                        'Notion이 연결되어 있으면 생성되는 요약마다 함께 업로드합니다.'}
+                    </p>
+                    <div className="row">
+                      <label>시작일</label>
+                      <input
+                        type="date"
+                        value={batchStartDate}
+                        onChange={(e) => setBatchStartDate(e.target.value)}
+                        disabled={batchRunning}
+                      />
+                      <label>종료일</label>
+                      <input
+                        type="date"
+                        value={batchEndDate}
+                        onChange={(e) => setBatchEndDate(e.target.value)}
+                        disabled={batchRunning}
+                      />
+                    </div>
+                    <div className="row">
+                      <button
+                        onClick={handleGenerateDailyRange}
+                        disabled={batchRunning || !outputDir || repos.length === 0}
+                      >
+                        {batchRunning ? '생성 중...' : '기간 지정 생성 시작'}
+                      </button>
+                      {!outputDir && (
+                        <span className="path-display">(위에서 저장 폴더를 먼저 선택해주세요)</span>
+                      )}
+                    </div>
+                    {batchRunning && batchProgress && (
+                      <div className="success-banner">
+                        ({batchProgress.index}/{batchProgress.total}) {batchProgress.date} —{' '}
+                        {batchProgress.status === 'generated' && '생성 완료'}
+                        {batchProgress.status === 'skipped-existing' && '기존 파일이 있어 건너뜀'}
+                        {batchProgress.status === 'skipped-empty' && '커밋이 없어 건너뜀'}
+                        {batchProgress.status === 'error' && `오류: ${batchProgress.message}`}
+                      </div>
+                    )}
+                    {batchError && <div className="error-banner">{batchError}</div>}
+                    {batchResult && (
+                      <div className="success-banner">
+                        완료 — 생성 {batchResult.generated.length}개, 기존 파일이라 건너뜀{' '}
+                        {batchResult.skippedExisting.length}개, 커밋 없어 건너뜀{' '}
+                        {batchResult.skippedNoCommits.length}개
+                        {batchResult.errors.length > 0 && `, 오류 ${batchResult.errors.length}개`}
                       </div>
                     )}
                   </>

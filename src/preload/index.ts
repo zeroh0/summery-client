@@ -3,8 +3,11 @@ import { electronAPI } from '@electron-toolkit/preload'
 import { IPC } from '../shared/ipc'
 import type {
   AppSettings,
+  BatchDailyProgress,
+  BatchDailyResult,
   CommitInfo,
   CommitRange,
+  GenerateDailyRangePayload,
   GenerateMonthlySummaryPayload,
   GenerateSummaryPayload,
   ListMonthlyFilesPayload,
@@ -62,6 +65,13 @@ const api = {
     const listener = (): void => callback()
     ipcRenderer.on(IPC.monthlyCompleted, listener)
     return () => ipcRenderer.removeListener(IPC.monthlyCompleted, listener)
+  },
+  generateDailyRange: (payload: GenerateDailyRangePayload): Promise<BatchDailyResult> =>
+    ipcRenderer.invoke(IPC.generateDailyRange, payload),
+  onBatchDailyProgress: (callback: (progress: BatchDailyProgress) => void): (() => void) => {
+    const listener = (_event: unknown, progress: BatchDailyProgress): void => callback(progress)
+    ipcRenderer.on(IPC.batchDailyProgress, listener)
+    return () => ipcRenderer.removeListener(IPC.batchDailyProgress, listener)
   }
 }
 

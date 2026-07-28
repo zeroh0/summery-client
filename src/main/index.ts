@@ -12,11 +12,14 @@ import { loadSlackSettings, saveSlackSettings } from './slack'
 import { runSlackAutomation, rescheduleSlackAutomation } from './slack-automation'
 import { runMonthlyAutomation, rescheduleMonthlyAutomation } from './monthly-automation'
 import { readDailySummariesForMonth, scanMonthlyDailyFiles } from './monthly'
+import { generateDailySummariesForRange } from './batch-daily'
 import { saveMarkdownFile } from './local-save'
 import { IPC } from '../shared/ipc'
 import type {
   AppSettings,
+  BatchDailyResult,
   CommitRange,
+  GenerateDailyRangePayload,
   GenerateMonthlySummaryPayload,
   GenerateSummaryPayload,
   ListMonthlyFilesPayload,
@@ -190,6 +193,13 @@ function registerIpcHandlers(): void {
       const settings = await loadAppSettings()
       if (!settings.outputDir) return { included: [], excluded: [] }
       return scanMonthlyDailyFiles(settings.outputDir, payload.month)
+    }
+  )
+
+  ipcMain.handle(
+    IPC.generateDailyRange,
+    async (_event, payload: GenerateDailyRangePayload): Promise<BatchDailyResult> => {
+      return generateDailySummariesForRange(payload.startDate, payload.endDate)
     }
   )
 }

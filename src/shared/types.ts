@@ -115,6 +115,26 @@ export interface MonthlyAutomationSettings {
   time: string
 }
 
+export interface GenerateDailyRangePayload {
+  startDate: string
+  endDate: string
+}
+
+export interface BatchDailyProgress {
+  date: string
+  index: number
+  total: number
+  status: 'generated' | 'skipped-existing' | 'skipped-empty' | 'error'
+  message?: string
+}
+
+export interface BatchDailyResult {
+  generated: string[]
+  skippedExisting: string[]
+  skippedNoCommits: string[]
+  errors: { date: string; message: string }[]
+}
+
 export interface AppSettings {
   repos: RepoSelection[]
   outputDir: string | null
