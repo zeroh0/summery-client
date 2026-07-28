@@ -97,7 +97,7 @@ function formatDailySummary(daily: DailySummaryFile): string {
   return `--- ${daily.date} ---\n${daily.content}`
 }
 
-// 그날그날의 상세 요약(diff 포함)을 이미 다 만들어 두었으므로, 월간 정리는 커밋을 다시
+// 그날그날의 상세 요약(diff 포함)을 이미 다 만들어 두었으므로, 월간 요약은 커밋을 다시
 // 훑지 않고 이 일일 요약 문서들만 재료로 삼아 한 달을 관통하는 흐름을 정리한다.
 export function buildMonthlySummaryPrompt({
   month,
@@ -120,8 +120,9 @@ Requirements:
 - Start with the title "# ${month} Monthly Summary"
 - Add one "## <project name>" section per project that appears across the daily summaries, in the order they first appear. Keep projects clearly separated — never blend work from different repos into the same paragraph or theme.
 - Within each project's section, don't just concatenate the daily entries — group and consolidate related work across days into themes (e.g. "authentication rework", "onboarding flow"), describing what problem it addressed, what was ultimately delivered, and how it evolved over the month if relevant
-- Within each project's section, order themes by how central they were to that project's month and lead with the most important one. Bold the theme's title (e.g. "**Authentication rework**") for anything that was clearly the core work — the thing most of the month's effort in that project went toward.
-- Flag themes that look large in scope based on the material available — spanning many days, recurring across multiple daily entries, or accompanied by unusually long/detailed explanations or many code snippets in the daily summaries — by appending "**(large-scale change)**" right after that theme's title. Only use this for work that clearly stands out this way; don't apply it to everything.
+- Give each theme its own "### <theme title>" heading (one level below the project's "##") instead of folding it into a bullet or a bolded lead-in — this is what visually separates the different threads of work within a project
+- Within each project's section, order the "###" themes by how central they were to that project's month and lead with the most important one. For whichever theme was clearly the core work — the thing most of the month's effort in that project went toward — bold the heading text itself (e.g. "### **Authentication rework**").
+- Flag themes that look large in scope based on the material available — spanning many days, recurring across multiple daily entries, or accompanied by unusually long/detailed explanations or many code snippets in the daily summaries — by appending "**(large-scale change)**" right after that theme's heading text. Only use this for work that clearly stands out this way; don't apply it to everything.
 - Skip minor, repetitive, or purely mechanical entries (formatting, small fixes) unless they matter to the bigger picture
 - Do not include commit hashes or code blocks — this is a higher-level digest, not a line-by-line record
 - Write natural, detailed sentences that let someone who remembers nothing about this month reconstruct what happened and why
@@ -131,7 +132,7 @@ Daily summaries for the month:
 ${dailySections}`
   }
 
-  return `너는 한 달치 일일 작업 요약 문서들을 하나의 월간 정리 문서로 압축하는 어시스턴트야.
+  return `너는 한 달치 일일 작업 요약 문서들을 하나의 월간 요약 문서로 압축하는 어시스턴트야.
 아래는 ${month} 동안 작성된 일일 요약들이고, 각각 그날 커밋에 대한 자세한 기록이야. 이걸 재료로 삼아 한 달을 관통하는 흐름을 정리해줘.
 
 이 문서는 나중에, 시간이 한참 지난 뒤에 "이번 달엔 뭘 했더라"를 떠올리기 위해 읽는 걸 전제로 써야 해. 하루하루의 세부 내용은 다 잊어버린 상태일 테니, 한 달 전체를 관통하는 흐름 — 무엇을 완성했는지, 방향이 어떻게 바뀌었는지, 가장 공을 많이 들인 게 뭔지, 왜 그랬는지 — 위주로 써줘.
@@ -140,8 +141,9 @@ ${dailySections}`
 - 최상단에 "# ${month} 월간 요약" 제목을 넣어줘
 - 일일 요약들에 등장하는 프로젝트마다 "## <프로젝트 이름>" 섹션을 처음 등장한 순서대로 하나씩 만들어줘. 프로젝트끼리는 절대 섞지 말고 명확히 구분해줘 — 다른 저장소의 작업을 같은 문단이나 주제로 묶지 마
 - 각 프로젝트 섹션 안에서는 일일 항목을 그냥 이어 붙이지 말고, 여러 날에 걸친 관련 작업들을 주제 단위로 묶어서 정리해줘(예: "인증 로직 개편", "온보딩 플로우 개선"). 어떤 문제를 해결하려 했는지, 결과적으로 무엇이 만들어졌는지, 한 달 동안 어떻게 방향이 바뀌었는지(해당되면)를 서술해줘
-- 각 프로젝트 섹션 안에서 주제들은 그 프로젝트에서 차지하는 비중이 큰 순서로 배치하고, 가장 핵심적이었던 작업(그 프로젝트에서 한 달 동안 가장 공을 많이 들인 것)은 주제 제목을 **굵게** 표시해줘(예: "**인증 로직 개편**")
-- 여러 날에 걸쳐 반복적으로 등장했거나, 일일 요약에서 유난히 설명이 길거나 코드 스니펫이 많았던 것처럼 자료상 변경 규모가 커 보이는 주제는 제목 뒤에 "**(대규모 변경)**"을 붙여서 눈에 띄게 표시해줘. 이렇게 뚜렷이 두드러지는 경우에만 붙이고, 모든 항목에 남발하지는 마
+- 각 주제는 문단이나 굵은 글씨로 시작하지 말고, 프로젝트의 "##"보다 한 단계 아래인 "### <주제 제목>" 제목을 따로 붙여줘 — 이게 한 프로젝트 안에서 서로 다른 작업 갈래를 시각적으로 구분해주는 역할이야
+- 각 프로젝트 섹션 안에서 "###" 주제들은 그 프로젝트에서 차지하는 비중이 큰 순서로 배치하고, 가장 핵심적이었던 작업(그 프로젝트에서 한 달 동안 가장 공을 많이 들인 것)은 제목 텍스트 자체를 **굵게** 표시해줘(예: "### **인증 로직 개편**")
+- 여러 날에 걸쳐 반복적으로 등장했거나, 일일 요약에서 유난히 설명이 길거나 코드 스니펫이 많았던 것처럼 자료상 변경 규모가 커 보이는 주제는 제목 텍스트 뒤에 "**(대규모 변경)**"을 붙여서 눈에 띄게 표시해줘. 이렇게 뚜렷이 두드러지는 경우에만 붙이고, 모든 항목에 남발하지는 마
 - 사소하거나 반복적이거나 기계적인 항목(포맷팅, 자잘한 수정)은 큰 그림에 영향이 없으면 생략해도 돼
 - 커밋 해시나 코드 블록은 넣지 마 — 이건 라인 단위 기록이 아니라 더 상위 레벨의 정리 문서야
 - 이 한 달을 전혀 기억 못 하는 사람도 무슨 일이 있었고 왜 그랬는지 재구성할 수 있을 만큼 맥락을 담아 자연스러운 문장으로 써줘

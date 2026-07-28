@@ -32,7 +32,7 @@ export async function runMonthlyAutomation(): Promise<void> {
 
     const dailySummaries = await readDailySummariesForMonth(settings.outputDir, month)
     if (dailySummaries.length === 0) {
-      message = `${month}에 저장된 일일 요약이 없어 월간 정리를 생성하지 않았습니다.`
+      message = `${month}에 저장된 일일 요약이 없어 월간 요약을 생성하지 않았습니다.`
     } else {
       const prompt = buildMonthlySummaryPrompt({
         month,
@@ -42,7 +42,7 @@ export async function runMonthlyAutomation(): Promise<void> {
       const summary = await generateSummary(prompt)
       const fileName = defaultFileName(month)
       const filePath = await saveMarkdownFile(settings.outputDir, fileName, summary)
-      message = `${dailySummaries.length}일치 요약을 모아 월간 정리를 저장했습니다: ${filePath}`
+      message = `${dailySummaries.length}일치 요약을 모아 월간 요약을 저장했습니다: ${filePath}`
     }
   } catch (err) {
     success = false
@@ -54,7 +54,7 @@ export async function runMonthlyAutomation(): Promise<void> {
   await saveAppSettings(latest)
 
   new Notification({
-    title: success ? 'Summery 월간 정리 완료' : 'Summery 월간 정리 실패',
+    title: success ? 'Summery 월간 요약 완료' : 'Summery 월간 요약 실패',
     body: message
   }).show()
 

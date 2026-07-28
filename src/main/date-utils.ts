@@ -17,7 +17,7 @@ export function msUntil(time: string): number {
   return next.getTime() - now.getTime()
 }
 
-// 월간 정리는 매월 1일에 실행되어 지난달치를 정리 대상으로 삼는다.
+// 월간 요약은 매월 1일에 실행되어 지난달치를 정리 대상으로 삼는다.
 export function previousMonth(): string {
   const d = new Date()
   d.setDate(1) // 말일 기준 월 계산 시 다음 달로 넘어가 버리는 것을 방지

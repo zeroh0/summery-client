@@ -219,7 +219,7 @@ function createTray(): void {
         click: () => void runSlackAutomation()
       },
       {
-        label: '지금 월간 정리 실행',
+        label: '지금 월간 요약 실행',
         click: () => void runMonthlyAutomation()
       },
       { type: 'separator' },

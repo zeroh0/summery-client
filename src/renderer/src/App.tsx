@@ -698,8 +698,8 @@ function App(): React.JSX.Element {
                   <>
                     <p className="subtitle subtitle--gap">
                       아래 폴더에 저장된 일일 요약 파일들을 모아, 매월 1일 지정한 시간에 지난달치
-                      월간 정리를 자동으로 생성해 저장합니다. <br />
-                      수동으로 월간 정리 생성 버튼을 누를 때도 같은 폴더를 사용하며,{' '}
+                      월간 요약을 자동으로 생성해 저장합니다. <br />
+                      수동으로 월간 요약 생성 버튼을 누를 때도 같은 폴더를 사용하며,{' '}
                       <strong>일일 자동화로 저장된 파일이 있어야 동작합니다.</strong> <br />
                       파일명이{' '}
                       <strong>
@@ -792,7 +792,7 @@ function App(): React.JSX.Element {
                     onClick={handleGenerateMonthlySummary}
                     disabled={monthlyLoading || !outputDir || monthlyFileDates.length === 0}
                   >
-                    {monthlyLoading ? 'Claude로 정리 생성 중...' : '월간 정리 생성'}
+                    {monthlyLoading ? 'Claude로 요약 생성 중...' : '월간 요약 생성'}
                   </button>
                   {!outputDir && (
                     <span className="path-display">
@@ -807,7 +807,7 @@ function App(): React.JSX.Element {
               {monthlySummary && (
                 <>
                   <section className="card">
-                    <h2>2. 정리 미리보기 (편집 가능)</h2>
+                    <h2>2. 요약 미리보기 (편집 가능)</h2>
                     <textarea
                       className="summary-textarea"
                       value={monthlySummary}
